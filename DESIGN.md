@@ -58,3 +58,23 @@ Skeleton: `arena/bots.py` (demo + real bots), `arena/engine.py`
 `arena/catalog.py` (live many-AI catalog), `arena/tournament.py`
 (heats + call estimate) - all tested. Still to build: web UI with
 searchable fighter tick-boxes + key fields, app server, tests, README.
+
+## Unslop checklist (learned from @aimn.dev reel, 2026-12-31)
+Don't let it look vibe-coded:
+1. Line everything up on the same 2-3 edges
+2. Every page: title + preview (OG) picture
+3. Animations smooth, or none
+4. One kind of grey everywhere
+5. Button text never breaks into two lines
+6. Gradients soft, no visible stripes/banding
+7. Slashed zeros in code/IDs (0 vs O)
+8. Overlapping fades fade together
+9. Readable text contrast on every colour
+10. Use existing palette colours, don't invent new ones
+11. Keep keyboard focus outline visible
+12. No sideways scrolling
+13. No thin font weight on small text
+14. Errors in words, not just red
+15. No layout jumping on phone
+16. Coloured elements get coloured shadows
+17. Hang quote marks outside the text

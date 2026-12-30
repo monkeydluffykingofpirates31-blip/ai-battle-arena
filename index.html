@@ -5,39 +5,76 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<title>AI Battle Arena</title>
+<title>AI Battle Arena — Many AIs enter. One answer leaves.</title>
+<meta name="description" content="Pick your AI fighters — ChatGPT, Claude, Gemini, Grok, DeepSeek and hundreds more. They answer, attack each other's answers, and a judge gives you only the one best result. Free models cost ₹0 with your own free key.">
+<meta name="theme-color" content="#0a0a0d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI Battle Arena">
+<meta property="og:title" content="AI Battle Arena — Many AIs enter. One answer leaves.">
+<meta property="og:description" content="Many AIs fight over your question. You only see the one best answer. Free to use with your own free key.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="AI Battle Arena — Many AIs enter. One answer leaves.">
+<meta name="twitter:description" content="Many AIs fight over your question. You only see the one best answer. Free to use with your own free key.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
+  /* One palette, one family of grey (cool neutral, same hue at every step).
+     Tints are mixed from the palette colours, never new hues. */
   :root{
     --bg:#0a0a0d; --panel:#14141a; --panel2:#1a1a22; --line:#282833;
-    --text:#f5f5ef; --muted:#a9a9b6; --lime:#c8f31d; --red:#ff4a2d; --amber:#ffb02e;
-    --radius:16px;
+    --line-strong:#3a3a48; --grey-chip:#26262f;
+    --text:#f4f4f8; --muted:#b2b2bf; --lime:#c8f31d; --red:#ff4a2d; --amber:#ffb02e;
+    --radius:16px; --edge:18px;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  html{scroll-behavior:smooth;scrollbar-gutter:stable}
+  html,body{overflow-x:clip}
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:"Archivo",system-ui,sans-serif; line-height:1.5;
+    hanging-punctuation:first last;
     padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   button,input,select,textarea{font:inherit;color:inherit}
-  button{cursor:pointer}
+  button{cursor:pointer;white-space:nowrap}
   button,input,select{min-height:40px}
-  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+  button,a.ghost,.model,.toggle,.chip,.badge{
+    transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease;
+  }
+  /* visible keyboard focus everywhere (rule 11) */
+  :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+  textarea:focus,input:focus,select:focus{
+    border-color:var(--lime);
+    box-shadow:0 0 0 3px color-mix(in srgb,var(--lime) 28%,transparent);
+  }
+  ::placeholder{color:var(--muted);opacity:1}
+  /* slashed zero + tabular figures wherever code / model IDs / counts appear */
+  .chip,.step .n,.sec-head .num,.catmeta,.model .id,.badge,.vs-sep,.round-label,
+  .status-row .st,.result-tag,.result-body code,.result-body pre,.fight-info .small,
+  .keyrow input,.provider input{
+    font-feature-settings:"zero" 1,"tnum" 1;
+  }
+  /* no thin weights on small text */
+  .step p,.sec-head .hint,.keynote,.catmeta,.provider p,.judge-row .hint,
+  .result-meta,footer,.tabs button small,.fight-info .small,.empty-sel{font-weight:500}
+  /* everything lines up on the same left/right edges */
+  .wrap{max-width:1080px;margin:0 auto;padding:0 var(--edge)}
   /* ---------- hero ---------- */
   .hero{padding:34px 0 8px;position:relative;overflow:hidden}
   .hero::before{
     content:"VS";position:absolute;right:-10px;top:-38px;font-weight:900;font-style:italic;
-    font-size:230px;line-height:1;color:transparent;-webkit-text-stroke:2px #22222c;pointer-events:none;
+    font-size:230px;line-height:1;color:transparent;-webkit-text-stroke:2px var(--line);pointer-events:none;
   }
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;position:relative}
   .chip{
     font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.08em;
     border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);background:var(--panel);
+    white-space:nowrap;
   }
-  .chip.hot{color:#0a0a0d;background:var(--lime);border-color:var(--lime)}
+  .chip.hot{color:var(--bg);background:var(--lime);border-color:var(--lime);
+    box-shadow:0 4px 16px color-mix(in srgb,var(--lime) 32%,transparent)}
+  #chipModels{min-width:136px;text-align:center}
   h1{
     margin:0;font-size:clamp(38px,7.5vw,72px);line-height:.98;font-weight:900;letter-spacing:-.02em;
     text-transform:uppercase;position:relative;max-width:14ch;
@@ -53,9 +90,9 @@
   .step p{margin:0;color:var(--muted);font-size:13.5px}
   /* ---------- sections ---------- */
   section{margin-top:30px}
-  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px;min-height:32px}
   .sec-head .num{
-    font-family:"JetBrains Mono",monospace;font-weight:700;color:#0a0a0d;background:var(--lime);
+    font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--bg);background:var(--lime);
     border-radius:8px;padding:2px 9px;font-size:14px;
   }
   .sec-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.01em}
@@ -63,177 +100,224 @@
   .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
   textarea{
     width:100%;min-height:104px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
-    border-radius:12px;padding:14px 16px;font-size:16.5px;outline:none;
+    border-radius:12px;padding:14px 16px;font-size:16.5px;
   }
-  textarea:focus,input:focus,select:focus{border-color:var(--lime)}
   .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .examples button{
     background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:999px;
-    padding:6px 14px;font-size:13px;min-height:36px;
+    padding:6px 14px;font-size:13px;min-height:36px;max-width:100%;overflow:hidden;text-overflow:ellipsis;
   }
   .examples button:hover{color:var(--text);border-color:var(--muted)}
   /* tabs */
   .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
   .tabs button{
     flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
-    padding:10px 14px;font-weight:700;font-size:15px;color:var(--muted);
+    padding:10px 14px;font-weight:700;font-size:15px;color:var(--muted);white-space:normal;
   }
-  .tabs button[aria-selected="true"]{background:var(--text);color:#0a0a0d;border-color:var(--text)}
-  .tabs button small{display:block;font-weight:500;font-size:12px;opacity:.75}
+  .tabs button[aria-selected="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .tabs button small{display:block;font-weight:600;font-size:12px;opacity:.85;white-space:nowrap}
+  #panelCatalog,#panelDirect{animation:fadeIn .3s ease both}
   /* key row */
   .keyrow{display:flex;gap:8px;flex-wrap:wrap}
   .keyrow input[type="password"],.keyrow input[type="text"]{
     flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
-    padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:14px;outline:none;
+    padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:14px;
   }
   .ghost{
     background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 16px;
     font-weight:700;color:var(--text);text-decoration:none;display:inline-flex;align-items:center;min-height:40px;
+    white-space:nowrap;
   }
   .ghost:hover{border-color:var(--muted)}
+  #showKey{min-width:78px;justify-content:center}
   .keynote{color:var(--muted);font-size:13.5px;margin:10px 0 0}
   .keynote b{color:var(--lime)}
+  #keyStatus{min-height:1.5em}
+  .warnbox{
+    background:color-mix(in srgb,var(--amber) 13%,var(--panel));
+    border:1px solid var(--amber);border-radius:12px;padding:12px 16px;
+    color:color-mix(in srgb,var(--amber) 32%,var(--text));margin:0 0 12px;
+    box-shadow:0 4px 18px color-mix(in srgb,var(--amber) 18%,transparent);
+    animation:fadeIn .3s ease both;
+  }
+  .warnbox b{color:var(--amber)}
   /* catalog controls */
   .controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
   .controls input[type="search"]{
     flex:2;min-width:180px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
-    padding:10px 14px;font-size:15px;outline:none;
+    padding:10px 14px;font-size:15px;
   }
   .controls select{
-    flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;
+    flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
   }
   .toggle{
-    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;
+    flex:1 1 290px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;
     font-weight:700;color:var(--muted);
   }
-  .toggle[aria-pressed="true"]{background:var(--lime);color:#0a0a0d;border-color:var(--lime)}
-  .catmeta{color:var(--muted);font-size:13px;font-family:"JetBrains Mono",monospace;margin:0 0 10px}
+  .toggle[aria-pressed="true"]{background:var(--lime);color:var(--bg);border-color:var(--lime);
+    box-shadow:0 4px 16px color-mix(in srgb,var(--lime) 30%,transparent)}
+  .catmeta{color:var(--muted);font-size:13px;font-family:"JetBrains Mono",monospace;margin:0 0 10px;min-height:1.5em}
   .models{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .model{
     display:flex;align-items:center;gap:12px;text-align:left;width:100%;
-    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:64px;
+    white-space:normal;min-width:0;max-width:100%;
   }
-  .model:hover{border-color:#3a3a48}
+  .model:hover{border-color:var(--line-strong)}
   .model .box{
-    flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #3d3d4d;
-    display:grid;place-items:center;font-size:15px;font-weight:900;color:#0a0a0d;
+    flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line-strong);
+    display:grid;place-items:center;font-size:15px;font-weight:900;color:var(--bg);
   }
-  .model[aria-pressed="true"]{border-color:var(--lime);background:#1c2210}
+  .model[aria-pressed="true"]{border-color:var(--lime);
+    background:color-mix(in srgb,var(--lime) 10%,var(--panel2))}
   .model[aria-pressed="true"] .box{background:var(--lime);border-color:var(--lime)}
-  .model{min-width:0;max-width:100%}
   .model .info{min-width:0;flex:1;overflow:hidden}
   .model .name,.model .id{display:block}
   .model .name{font-weight:700;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
   .model .id{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere;word-break:break-word}
   .badge{
-    flex:none;max-width:104px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.05em;
-    border-radius:6px;padding:3px 7px;background:#26262f;color:var(--muted);
+    flex:none;text-align:center;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.05em;
+    border-radius:6px;padding:3px 7px;background:var(--grey-chip);color:var(--muted);white-space:nowrap;
   }
-  .badge.free{background:var(--lime);color:#0a0a0d}
-  .badge.premium{background:#3a2a08;color:var(--amber)}
+  .badge.free{background:var(--lime);color:var(--bg)}
+  .badge.premium{background:color-mix(in srgb,var(--amber) 18%,var(--panel));color:var(--amber)}
   .showmore{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);border-radius:12px;padding:12px;font-weight:700;color:var(--muted)}
   .showmore:hover{color:var(--text)}
   /* direct providers */
-  .provider{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--panel2)}
+  .provider{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:var(--panel2)}
   .provider .p-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .provider .p-head h3{margin:0;font-size:16px;flex:1}
+  .provider .p-head h3{margin:0;font-size:16px;flex:1;min-width:0}
   .provider .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .provider input{
-    width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:13.5px;outline:none;
+    width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:13.5px;
   }
   .provider .wide{grid-column:1/-1}
   .addbtn{
-    background:var(--text);color:#0a0a0d;border:0;border-radius:10px;padding:9px 18px;font-weight:800;
+    background:var(--text);color:var(--bg);border:0;border-radius:10px;padding:9px 18px;font-weight:800;min-width:128px;
   }
-  .addbtn.in{background:var(--lime)}
+  .addbtn.in{background:var(--lime);box-shadow:0 4px 16px color-mix(in srgb,var(--lime) 30%,transparent)}
   .provider p{margin:8px 0 0;color:var(--muted);font-size:13px}
   /* selected */
-  .selected{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .selected{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:40px}
   .fighter-chip{
-    display:inline-flex;align-items:center;gap:8px;background:#1c2210;border:1px solid var(--lime);
+    display:inline-flex;align-items:center;gap:8px;max-width:100%;
+    background:color-mix(in srgb,var(--lime) 10%,var(--panel2));border:1px solid var(--lime);
     border-radius:999px;padding:6px 8px 6px 14px;font-weight:700;font-size:14px;min-height:40px;
+    box-shadow:0 3px 12px color-mix(in srgb,var(--lime) 16%,transparent);
   }
-  .fighter-chip.direct{background:#2a1a12;border-color:var(--amber)}
+  .fighter-chip.direct{background:color-mix(in srgb,var(--amber) 12%,var(--panel2));border-color:var(--amber);
+    box-shadow:0 3px 12px color-mix(in srgb,var(--amber) 16%,transparent)}
   .fighter-chip button{
     background:transparent;border:0;color:var(--muted);font-size:17px;line-height:1;
-    width:32px;height:32px;border-radius:50%;padding:0;
+    width:32px;height:32px;border-radius:50%;padding:0;flex:none;
   }
   .fighter-chip button:hover{color:var(--text)}
   .vs-sep{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--red);font-style:italic;font-size:13px}
   .empty-sel{color:var(--muted);font-size:14.5px}
   .judge-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
-  .judge-row label{font-weight:700;font-size:14.5px}
+  .judge-row label{font-weight:700;font-size:14.5px;white-space:nowrap}
   .judge-row select{
-    flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;
+    flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
   }
   .judge-row .hint{color:var(--muted);font-size:13px;width:100%}
   /* status + result */
   #statusPanel,#resultPanel{display:none}
-  .round-label{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--red);letter-spacing:.06em;font-size:13px;margin:0 0 12px}
-  .status-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
+  .round-label{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--red);letter-spacing:.06em;font-size:13px;margin:0 0 12px;min-height:1.5em}
+  .status-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600;min-height:44px}
   .status-row:last-child{border-bottom:0}
-  .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#3d3d4d}
-  .dot.fighting{background:var(--amber);animation:pulse .8s infinite alternate}
+  .dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--line-strong)}
+  .dot.fighting{background:var(--amber);animation:pulse .8s ease-in-out infinite alternate;
+    box-shadow:0 0 10px color-mix(in srgb,var(--amber) 55%,transparent)}
   .dot.done{background:var(--lime)}
   .dot.failed{background:var(--red)}
   @keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(1.35);opacity:1}}
-  @media (prefers-reduced-motion:reduce){.dot.fighting{animation:none}html{scroll-behavior:auto}}
-  .status-row .st{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);text-align:right}
-  .result-card{border:2px solid var(--lime);border-radius:20px;padding:22px;background:linear-gradient(180deg,#171c0e,#121218 140px)}
+  /* overlapping fades: panels fade in together with their content, no jump */
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #statusPanel,#resultPanel{animation:fadeIn .35s ease both}
+  .status-row .st{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+  .result-card{border:2px solid var(--lime);border-radius:20px;padding:20px 16px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--lime) 14%,var(--panel)) 0%,color-mix(in srgb,var(--lime) 6%,var(--panel)) 34%,var(--panel) 72%);
+    box-shadow:0 10px 36px color-mix(in srgb,var(--lime) 16%,transparent)}
   .result-tag{
-    display:inline-block;background:var(--lime);color:#0a0a0d;font-family:"JetBrains Mono",monospace;
-    font-weight:700;font-size:11.5px;letter-spacing:.08em;border-radius:7px;padding:4px 10px;margin-bottom:14px;
+    display:inline-block;background:var(--lime);color:var(--bg);font-family:"JetBrains Mono",monospace;
+    font-weight:700;font-size:11.5px;letter-spacing:.08em;border-radius:7px;padding:4px 10px;margin-bottom:14px;white-space:nowrap;
+    box-shadow:0 4px 16px color-mix(in srgb,var(--lime) 30%,transparent);
   }
-  .result-body{font-size:16.5px;overflow-wrap:break-word}
+  .result-body{font-size:16.5px;overflow-wrap:anywhere;hanging-punctuation:first last}
   .result-body h1,.result-body h2,.result-body h3{font-size:20px;text-transform:none;letter-spacing:0;margin:18px 0 8px;max-width:none}
   .result-body p{margin:10px 0}
   .result-body ul,.result-body ol{margin:10px 0;padding-left:24px}
   .result-body li{margin:5px 0}
-  .result-body code{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:#23232d;border-radius:5px;padding:1px 6px}
-  .result-body pre{background:#0d0d11;border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+  .result-body blockquote{
+    margin:12px 0;padding-left:1.1em;text-indent:-.45em;color:var(--muted);
+    hanging-punctuation:first last;
+  }
+  .result-body code{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:var(--grey-chip);border-radius:5px;padding:1px 6px}
+  .result-body pre{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
   .result-body pre code{background:none;padding:0}
   .result-meta{color:var(--muted);font-size:13px;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
   .result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  #copyBtn{min-width:132px;justify-content:center}
+  /* errors say what happened in words, not just red */
   .err{
-    display:none;background:#2b130d;border:1px solid var(--red);color:#ffd9d0;border-radius:12px;
-    padding:13px 16px;margin-top:14px;font-size:14.5px;
+    display:none;background:color-mix(in srgb,var(--red) 14%,var(--panel));border:1px solid var(--red);
+    color:color-mix(in srgb,var(--red) 24%,var(--text));border-radius:12px;
+    padding:13px 16px;margin-top:14px;font-size:14.5px;font-weight:500;
+    box-shadow:0 4px 18px color-mix(in srgb,var(--red) 18%,transparent);
+    animation:fadeIn .3s ease both;overflow-wrap:anywhere;
   }
+  .err::before{content:"⚠ ";font-weight:800}
+  #netHelp{background:color-mix(in srgb,var(--amber) 13%,var(--panel));border-color:var(--amber);
+    color:color-mix(in srgb,var(--amber) 32%,var(--text));
+    box-shadow:0 4px 18px color-mix(in srgb,var(--amber) 18%,transparent)}
   footer{color:var(--muted);font-size:13px;margin:36px 0 8px;border-top:1px solid var(--line);padding-top:16px}
   /* sticky fight bar */
   .fightbar{
-    position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,10,13,.92);
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:color-mix(in srgb,var(--bg) 92%,transparent);
     backdrop-filter:blur(10px);border-top:1px solid var(--line);
-    padding:12px 18px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    padding:12px var(--edge) calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
   }
   .fightbar-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px}
-  .fight-info{min-width:0;flex:1}
-  .fight-info .big{font-weight:800;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
-  .fight-info .small{color:var(--muted);font-size:12.5px;line-height:1.35;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+  .fight-info{min-width:0;flex:1;min-height:56px;display:flex;flex-direction:column;justify-content:center}
+  .fight-info .big{font-weight:800;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere;min-height:1.25em}
+  .fight-info .small{color:var(--muted);font-size:12.5px;line-height:1.35;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere;min-height:1.35em}
   .fight-info .small .free{color:var(--lime);font-weight:700}
   #fightBtn{
-    flex:none;background:var(--red);color:#fff;border:0;border-radius:14px;
-    font-size:19px;font-weight:900;letter-spacing:.04em;padding:15px 34px;min-height:56px;
-    box-shadow:0 6px 24px rgba(255,74,45,.35);
+    flex:none;background:var(--red);color:var(--text);border:0;border-radius:14px;
+    font-size:19px;font-weight:900;letter-spacing:.04em;padding:15px 34px;min-height:56px;min-width:168px;
+    box-shadow:0 6px 24px color-mix(in srgb,var(--red) 42%,transparent);
   }
-  #fightBtn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+  #fightBtn:active{transform:translateY(1px)}
+  #fightBtn:disabled{opacity:.55;box-shadow:none;cursor:not-allowed}
   #cancelBtn{
     flex:none;display:none;background:transparent;border:1px solid var(--line);color:var(--text);
-    border-radius:14px;font-weight:800;padding:14px 22px;min-height:56px;
+    border-radius:14px;font-weight:800;padding:14px 22px;min-height:56px;min-width:84px;
+  }
+  @media (prefers-reduced-motion:reduce){
+    .dot.fighting{animation:none}
+    #statusPanel,#resultPanel,#panelCatalog,#panelDirect,.err,.warnbox{animation:none}
+    button,a.ghost,.model,.toggle,.chip,.badge{transition:none}
+    html{scroll-behavior:auto}
   }
   @media (max-width:720px){
+    :root{--edge:16px}
     .steps{grid-template-columns:1fr}
     .models{grid-template-columns:minmax(0,1fr)}
     .provider .fields{grid-template-columns:1fr}
     .hero::before{font-size:150px;top:-20px}
-    body{padding-bottom:calc(132px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
-    .fightbar{padding-left:14px;padding-right:14px}
+    body{padding-bottom:calc(140px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
     .fightbar-inner{gap:10px}
+    .fight-info{min-height:72px}
     .fight-info .big{font-size:14.5px}
     .fight-info .small{font-size:11.5px}
-    #fightBtn{padding:14px 20px;font-size:16px}
-    #cancelBtn{padding:14px 16px}
-    .result-card{padding:18px 16px}
+    #fightBtn{padding:14px 16px;font-size:16px;min-width:128px}
+    #cancelBtn{padding:14px 12px;min-width:68px}
+  }
+  @media (max-width:560px){
+    .tabs button{flex-basis:100%}
+    .result-tag{white-space:normal}
   }
 </style>
 </head>
@@ -260,10 +344,10 @@
     <div class="card">
       <textarea id="question" placeholder="Ask anything… e.g. Explain recursion like I'm 15, with one code example."></textarea>
       <div class="examples" id="examples">
-        <button type="button">Best way to learn Python in 30 days?</button>
+        <button type="button">Learn Python in 30 days?</button>
         <button type="button">Explain black holes simply</button>
-        <button type="button">Write a resume summary for a 1st-year ECE student</button>
-        <button type="button">Which is better: iPhone or Android for students?</button>
+        <button type="button">Resume summary: 1st-year ECE student</button>
+        <button type="button">iPhone or Android for students?</button>
       </div>
     </div>
   </section>
@@ -271,8 +355,8 @@
   <section aria-labelledby="fHead">
     <div class="sec-head"><span class="num">2</span><h2 id="fHead">Pick your fighters</h2><span class="hint">Tick 2 or more. 7+ fighters auto-play as a tournament.</span></div>
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" id="tabCatalog" aria-selected="true">All AI in one place<small>1 free key fights every model below</small></button>
-      <button type="button" role="tab" id="tabDirect" aria-selected="false">My own keys<small>ChatGPT · Claude · Gemini · Grok · local…</small></button>
+      <button type="button" role="tab" id="tabCatalog" aria-selected="true">All AI in one place<small>1 free key · every model below</small></button>
+      <button type="button" role="tab" id="tabDirect" aria-selected="false">My own keys<small>ChatGPT · Claude · Gemini · local</small></button>
     </div>
 
     <div class="card" id="panelCatalog">
@@ -287,10 +371,10 @@
       <div class="controls">
         <input type="search" id="search" placeholder="Search 474 chat models — try “claude”, “gpt”, “gemini”, “deepseek”…" aria-label="Search models">
         <select id="makerSel" aria-label="Filter by maker"><option value="">All makers</option></select>
-        <button type="button" class="toggle" id="freeOnly" aria-pressed="true">✓ FREE only — tap to show PREMIUM too</button>
+        <button type="button" class="toggle" id="freeOnly" aria-pressed="true">✓ FREE only — tap for PREMIUM</button>
       </div>
       <p class="catmeta" id="catMeta"></p>
-      <p class="keynote" id="premiumWarn" style="display:none;background:#2a1f08;border:1px solid var(--amber);border-radius:12px;padding:11px 14px;color:#ffe2b0;margin:0 0 12px">⚠️ <b style="color:var(--amber)">PREMIUM models use YOUR own credits.</b> They are billed to your key by the provider — the site owner pays nothing. A ChatGPT Plus / Claude Pro subscription alone is <b style="color:var(--amber)">not</b> an API key: premium fighting needs API credits on your OpenRouter (or provider) account. FREE models always cost ₹0.</p>
+      <p class="keynote warnbox" id="premiumWarn" style="display:none">⚠️ <b>PREMIUM models use YOUR own credits.</b> They are billed to your key by the provider — the site owner pays nothing. A ChatGPT Plus / Claude Pro subscription alone is <b>not</b> an API key: premium fighting needs API credits on your OpenRouter (or provider) account. FREE models always cost ₹0.</p>
       <div class="models" id="modelList"></div>
       <button type="button" class="showmore" id="showMore">Show more models</button>
     </div>
@@ -311,7 +395,7 @@
         <span class="hint">The judge reads every fighter's final answer and writes the one best result. Tip: make your strongest AI the judge.</span>
       </div>
       <div class="err" id="errBox" role="alert"></div>
-      <div class="err" id="netHelp" style="background:#2a1f08;border-color:var(--amber);color:#ffe2b0">
+      <div class="err" id="netHelp">
         <b>This browser blocked the connection to the AI provider</b> (common inside in-app browsers, or with an ad-blocker/VPN). Your key is probably fine. Fix: download the arena as one file and open it in Chrome/Safari — there the connection works normally, and you paste your key again in that tab.
         <div style="margin-top:10px"><button type="button" class="ghost" id="downloadArena">⬇ Download arena file (.html)</button></div>
       </div>
@@ -449,7 +533,7 @@ function renderModels(){
   });
   $("modelList").innerHTML = html || '<p class="empty-sel">No models match — try a shorter search, or tap the FREE-only toggle above to include PREMIUM models.</p>';
   var freeOnlyOn = $("freeOnly").getAttribute("aria-pressed")==="true";
-  $("freeOnly").textContent = freeOnlyOn ? "✓ FREE only — tap to show PREMIUM too" : "Showing ALL models incl. PREMIUM — tap for FREE only";
+  $("freeOnly").textContent = freeOnlyOn ? "✓ FREE only — tap for PREMIUM" : "ALL + PREMIUM — tap for FREE";
   var anyPremium = Array.from(selected.values()).some(function(f){return !f.free;});
   $("premiumWarn").style.display = (!freeOnlyOn || anyPremium) ? "block" : "none";
   var remaining = list.length-renderLimit;
@@ -542,7 +626,7 @@ function syncSelection(){
   $("fightBig").textContent = fighters.length>=2 ? fighters.length+" fighters ready" : "Pick at least 2 fighters";
   var allFree = fighters.length && fighters.every(function(f){return f.free;});
   $("fightSmall").innerHTML = fighters.length>=2
-    ? callCount(fighters.length)+" calls · " + (allFree ? '<span class="free">₹0 · all FREE</span>' : "paid models bill your key")
+    ? callCount(fighters.length)+" calls · " + (allFree ? '<span class="free">₹0 FREE</span>' : "paid = your key")
     : "free models are pre-ticked for you";
   $("fightBtn").disabled = fighting || fighters.length<2;
   renderModels();
@@ -918,6 +1002,8 @@ function renderMarkdown(md){
     if(inCode){ code.push(line); return; }
     var h=line.match(/^(#{1,4})\s+(.*)/);
     if(h){ closeList(); var lvl=Math.min(h[1].length+1,4); html+="<h"+lvl+">"+inlineMd(h[2])+"</h"+lvl+">"; return; }
+    var bq=line.match(/^>\s?(.*)/);
+    if(bq){ closeList(); html+="<blockquote>"+inlineMd(bq[1])+"</blockquote>"; return; }
     var ul=line.match(/^\s*[-*•]\s+(.*)/), ol=line.match(/^\s*\d+[.)]\s+(.*)/);
     if(ul){ if(list!=="ul"){closeList();html+="<ul>";list="ul";} html+="<li>"+inlineMd(ul[1])+"</li>"; return; }
     if(ol){ if(list!=="ol"){closeList();html+="<ol>";list="ol";} html+="<li>"+inlineMd(ol[1])+"</li>"; return; }
