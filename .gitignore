@@ -1,0 +1,4 @@
+.env
+fighters.json
+__pycache__/
+*.pyc

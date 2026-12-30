@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>AI Battle Arena</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0d; --panel:#14141a; --panel2:#1a1a22; --line:#282833;
+    --text:#f5f5ef; --muted:#a9a9b6; --lime:#c8f31d; --red:#ff4a2d; --amber:#ffb02e;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Archivo",system-ui,sans-serif; line-height:1.5;
+    padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button,input,select{min-height:40px}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+  /* ---------- hero ---------- */
+  .hero{padding:34px 0 8px;position:relative;overflow:hidden}
+  .hero::before{
+    content:"VS";position:absolute;right:-10px;top:-38px;font-weight:900;font-style:italic;
+    font-size:230px;line-height:1;color:transparent;-webkit-text-stroke:2px #22222c;pointer-events:none;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;position:relative}
+  .chip{
+    font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:700;letter-spacing:.08em;
+    border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:var(--muted);background:var(--panel);
+  }
+  .chip.hot{color:#0a0a0d;background:var(--lime);border-color:var(--lime)}
+  h1{
+    margin:0;font-size:clamp(38px,7.5vw,72px);line-height:.98;font-weight:900;letter-spacing:-.02em;
+    text-transform:uppercase;position:relative;max-width:14ch;
+  }
+  h1 .out{color:var(--lime)}
+  h1 .vs{color:var(--red);font-style:italic}
+  .sub{color:var(--muted);font-size:17px;max-width:62ch;margin:16px 0 0;position:relative}
+  .sub b{color:var(--text)}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:24px 0 6px;position:relative}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .step .n{font-family:"JetBrains Mono",monospace;color:var(--red);font-weight:700;font-size:13px}
+  .step h3{margin:4px 0 2px;font-size:15px}
+  .step p{margin:0;color:var(--muted);font-size:13.5px}
+  /* ---------- sections ---------- */
+  section{margin-top:30px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .sec-head .num{
+    font-family:"JetBrains Mono",monospace;font-weight:700;color:#0a0a0d;background:var(--lime);
+    border-radius:8px;padding:2px 9px;font-size:14px;
+  }
+  .sec-head h2{margin:0;font-size:23px;font-weight:800;letter-spacing:-.01em}
+  .sec-head .hint{color:var(--muted);font-size:13.5px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+  textarea{
+    width:100%;min-height:104px;resize:vertical;background:var(--panel2);border:1px solid var(--line);
+    border-radius:12px;padding:14px 16px;font-size:16.5px;outline:none;
+  }
+  textarea:focus,input:focus,select:focus{border-color:var(--lime)}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .examples button{
+    background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:999px;
+    padding:6px 14px;font-size:13px;min-height:36px;
+  }
+  .examples button:hover{color:var(--text);border-color:var(--muted)}
+  /* tabs */
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs button{
+    flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;font-weight:700;font-size:15px;color:var(--muted);
+  }
+  .tabs button[aria-selected="true"]{background:var(--text);color:#0a0a0d;border-color:var(--text)}
+  .tabs button small{display:block;font-weight:500;font-size:12px;opacity:.75}
+  /* key row */
+  .keyrow{display:flex;gap:8px;flex-wrap:wrap}
+  .keyrow input[type="password"],.keyrow input[type="text"]{
+    flex:1;min-width:220px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;font-family:"JetBrains Mono",monospace;font-size:14px;outline:none;
+  }
+  .ghost{
+    background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 16px;
+    font-weight:700;color:var(--text);text-decoration:none;display:inline-flex;align-items:center;min-height:40px;
+  }
+  .ghost:hover{border-color:var(--muted)}
+  .keynote{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+  .keynote b{color:var(--lime)}
+  /* catalog controls */
+  .controls{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+  .controls input[type="search"]{
+    flex:2;min-width:180px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    padding:10px 14px;font-size:15px;outline:none;
+  }
+  .controls select{
+    flex:1;min-width:140px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;
+  }
+  .toggle{
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 16px;
+    font-weight:700;color:var(--muted);
+  }
+  .toggle[aria-pressed="true"]{background:var(--lime);color:#0a0a0d;border-color:var(--lime)}
+  .catmeta{color:var(--muted);font-size:13px;font-family:"JetBrains Mono",monospace;margin:0 0 10px}
+  .models{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .model{
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:56px;
+  }
+  .model:hover{border-color:#3a3a48}
+  .model .box{
+    flex:none;width:24px;height:24px;border-radius:7px;border:2px solid #3d3d4d;
+    display:grid;place-items:center;font-size:15px;font-weight:900;color:#0a0a0d;
+  }
+  .model[aria-pressed="true"]{border-color:var(--lime);background:#1c2210}
+  .model[aria-pressed="true"] .box{background:var(--lime);border-color:var(--lime)}
+  .model{min-width:0;max-width:100%}
+  .model .info{min-width:0;flex:1;overflow:hidden}
+  .model .name,.model .id{display:block}
+  .model .name{font-weight:700;font-size:14.5px;line-height:1.3;overflow-wrap:anywhere}
+  .model .id{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--muted);overflow-wrap:anywhere;word-break:break-word}
+  .badge{
+    flex:none;max-width:104px;text-align:center;font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:700;letter-spacing:.05em;
+    border-radius:6px;padding:3px 7px;background:#26262f;color:var(--muted);
+  }
+  .badge.free{background:var(--lime);color:#0a0a0d}
+  .badge.premium{background:#3a2a08;color:var(--amber)}
+  .showmore{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);border-radius:12px;padding:12px;font-weight:700;color:var(--muted)}
+  .showmore:hover{color:var(--text)}
+  /* direct providers */
+  .provider{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--panel2)}
+  .provider .p-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .provider .p-head h3{margin:0;font-size:16px;flex:1}
+  .provider .fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .provider input{
+    width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-family:"JetBrains Mono",monospace;font-size:13.5px;outline:none;
+  }
+  .provider .wide{grid-column:1/-1}
+  .addbtn{
+    background:var(--text);color:#0a0a0d;border:0;border-radius:10px;padding:9px 18px;font-weight:800;
+  }
+  .addbtn.in{background:var(--lime)}
+  .provider p{margin:8px 0 0;color:var(--muted);font-size:13px}
+  /* selected */
+  .selected{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .fighter-chip{
+    display:inline-flex;align-items:center;gap:8px;background:#1c2210;border:1px solid var(--lime);
+    border-radius:999px;padding:6px 8px 6px 14px;font-weight:700;font-size:14px;min-height:40px;
+  }
+  .fighter-chip.direct{background:#2a1a12;border-color:var(--amber)}
+  .fighter-chip button{
+    background:transparent;border:0;color:var(--muted);font-size:17px;line-height:1;
+    width:32px;height:32px;border-radius:50%;padding:0;
+  }
+  .fighter-chip button:hover{color:var(--text)}
+  .vs-sep{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--red);font-style:italic;font-size:13px}
+  .empty-sel{color:var(--muted);font-size:14.5px}
+  .judge-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .judge-row label{font-weight:700;font-size:14.5px}
+  .judge-row select{
+    flex:1;min-width:200px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none;
+  }
+  .judge-row .hint{color:var(--muted);font-size:13px;width:100%}
+  /* status + result */
+  #statusPanel,#resultPanel{display:none}
+  .round-label{font-family:"JetBrains Mono",monospace;font-weight:700;color:var(--red);letter-spacing:.06em;font-size:13px;margin:0 0 12px}
+  .status-row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:600}
+  .status-row:last-child{border-bottom:0}
+  .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#3d3d4d}
+  .dot.fighting{background:var(--amber);animation:pulse .8s infinite alternate}
+  .dot.done{background:var(--lime)}
+  .dot.failed{background:var(--red)}
+  @keyframes pulse{from{transform:scale(1);opacity:.6}to{transform:scale(1.35);opacity:1}}
+  @media (prefers-reduced-motion:reduce){.dot.fighting{animation:none}html{scroll-behavior:auto}}
+  .status-row .st{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--muted);text-align:right}
+  .result-card{border:2px solid var(--lime);border-radius:20px;padding:22px;background:linear-gradient(180deg,#171c0e,#121218 140px)}
+  .result-tag{
+    display:inline-block;background:var(--lime);color:#0a0a0d;font-family:"JetBrains Mono",monospace;
+    font-weight:700;font-size:11.5px;letter-spacing:.08em;border-radius:7px;padding:4px 10px;margin-bottom:14px;
+  }
+  .result-body{font-size:16.5px;overflow-wrap:break-word}
+  .result-body h1,.result-body h2,.result-body h3{font-size:20px;text-transform:none;letter-spacing:0;margin:18px 0 8px;max-width:none}
+  .result-body p{margin:10px 0}
+  .result-body ul,.result-body ol{margin:10px 0;padding-left:24px}
+  .result-body li{margin:5px 0}
+  .result-body code{font-family:"JetBrains Mono",monospace;font-size:13.5px;background:#23232d;border-radius:5px;padding:1px 6px}
+  .result-body pre{background:#0d0d11;border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+  .result-body pre code{background:none;padding:0}
+  .result-meta{color:var(--muted);font-size:13px;margin-top:18px;border-top:1px solid var(--line);padding-top:12px}
+  .result-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .err{
+    display:none;background:#2b130d;border:1px solid var(--red);color:#ffd9d0;border-radius:12px;
+    padding:13px 16px;margin-top:14px;font-size:14.5px;
+  }
+  footer{color:var(--muted);font-size:13px;margin:36px 0 8px;border-top:1px solid var(--line);padding-top:16px}
+  /* sticky fight bar */
+  .fightbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(10,10,13,.92);
+    backdrop-filter:blur(10px);border-top:1px solid var(--line);
+    padding:12px 18px calc(12px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+  }
+  .fightbar-inner{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:14px}
+  .fight-info{min-width:0;flex:1}
+  .fight-info .big{font-weight:800;font-size:15.5px;line-height:1.25;overflow-wrap:anywhere}
+  .fight-info .small{color:var(--muted);font-size:12.5px;line-height:1.35;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+  .fight-info .small .free{color:var(--lime);font-weight:700}
+  #fightBtn{
+    flex:none;background:var(--red);color:#fff;border:0;border-radius:14px;
+    font-size:19px;font-weight:900;letter-spacing:.04em;padding:15px 34px;min-height:56px;
+    box-shadow:0 6px 24px rgba(255,74,45,.35);
+  }
+  #fightBtn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+  #cancelBtn{
+    flex:none;display:none;background:transparent;border:1px solid var(--line);color:var(--text);
+    border-radius:14px;font-weight:800;padding:14px 22px;min-height:56px;
+  }
+  @media (max-width:720px){
+    .steps{grid-template-columns:1fr}
+    .models{grid-template-columns:minmax(0,1fr)}
+    .provider .fields{grid-template-columns:1fr}
+    .hero::before{font-size:150px;top:-20px}
+    body{padding-bottom:calc(132px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))}
+    .fightbar{padding-left:14px;padding-right:14px}
+    .fightbar-inner{gap:10px}
+    .fight-info .big{font-size:14.5px}
+    .fight-info .small{font-size:11.5px}
+    #fightBtn{padding:14px 20px;font-size:16px}
+    #cancelBtn{padding:14px 16px}
+    .result-card{padding:18px 16px}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <div class="chips">
+      <span class="chip hot">FREE TO USE · FREE MODELS</span>
+      <span class="chip" id="chipModels">474 AI MODELS</span>
+      <span class="chip">YOUR KEYS · YOUR DEVICE</span>
+      <span class="chip">ONLY THE BEST ANSWER SHOWN</span>
+    </div>
+    <h1>Many AIs enter. <span class="vs">One</span> answer <span class="out">leaves.</span></h1>
+    <p class="sub">Pick your fighters — ChatGPT, Claude, Gemini, Grok, DeepSeek and <b>hundreds more</b>. They all answer, attack each other's answers, and a judge merges the survivors into <b>one best result</b>. You never see the losing answers.</p>
+    <div class="steps">
+      <div class="step"><span class="n">ROUND 1</span><h3>All answer</h3><p>Every fighter answers your question alone, at the same time.</p></div>
+      <div class="step"><span class="n">ROUND 2</span><h3>They fight</h3><p>Each fighter reads the others, finds their mistakes, and rewrites a stronger answer.</p></div>
+      <div class="step"><span class="n">FINAL</span><h3>Judge decides</h3><p>One judge AI compares everything and gives you only the single best answer.</p></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="qHead">
+    <div class="sec-head"><span class="num">1</span><h2 id="qHead">Your question</h2><span class="hint">Anything — study, code, business, life.</span></div>
+    <div class="card">
+      <textarea id="question" placeholder="Ask anything… e.g. Explain recursion like I'm 15, with one code example."></textarea>
+      <div class="examples" id="examples">
+        <button type="button">Best way to learn Python in 30 days?</button>
+        <button type="button">Explain black holes simply</button>
+        <button type="button">Write a resume summary for a 1st-year ECE student</button>
+        <button type="button">Which is better: iPhone or Android for students?</button>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="fHead">
+    <div class="sec-head"><span class="num">2</span><h2 id="fHead">Pick your fighters</h2><span class="hint">Tick 2 or more. 7+ fighters auto-play as a tournament.</span></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tabCatalog" aria-selected="true">All AI in one place<small>1 free key fights every model below</small></button>
+      <button type="button" role="tab" id="tabDirect" aria-selected="false">My own keys<small>ChatGPT · Claude · Gemini · Grok · local…</small></button>
+    </div>
+
+    <div class="card" id="panelCatalog">
+      <div class="keyrow">
+        <input type="password" id="orKey" placeholder="Paste your free OpenRouter key (sk-or-…)" autocomplete="off" spellcheck="false" aria-label="OpenRouter API key">
+        <button type="button" class="ghost" id="showKey">Show</button>
+        <button type="button" class="ghost" id="testKey">Test key + connection</button>
+        <a class="ghost" href="https://openrouter.ai/keys" target="_blank" rel="noopener">Get a free key ↗</a>
+      </div>
+      <p class="keynote" id="keyStatus" role="status"></p>
+      <p class="keynote"><b>Free forever:</b> the key costs ₹0 (no card), and models marked <b>FREE</b> cost ₹0 to run — 4 free fighters are already ticked for you. Have premium access? Tap the toggle below to show PREMIUM models and fight them with your own credits (a ChatGPT Plus / Claude Pro subscription alone is not an API key — you need API credits). Your key stays in this tab's memory only; it is never sent anywhere except OpenRouter, and closing the tab erases it.</p>
+      <div class="controls">
+        <input type="search" id="search" placeholder="Search 474 chat models — try “claude”, “gpt”, “gemini”, “deepseek”…" aria-label="Search models">
+        <select id="makerSel" aria-label="Filter by maker"><option value="">All makers</option></select>
+        <button type="button" class="toggle" id="freeOnly" aria-pressed="true">✓ FREE only — tap to show PREMIUM too</button>
+      </div>
+      <p class="catmeta" id="catMeta"></p>
+      <p class="keynote" id="premiumWarn" style="display:none;background:#2a1f08;border:1px solid var(--amber);border-radius:12px;padding:11px 14px;color:#ffe2b0;margin:0 0 12px">⚠️ <b style="color:var(--amber)">PREMIUM models use YOUR own credits.</b> They are billed to your key by the provider — the site owner pays nothing. A ChatGPT Plus / Claude Pro subscription alone is <b style="color:var(--amber)">not</b> an API key: premium fighting needs API credits on your OpenRouter (or provider) account. FREE models always cost ₹0.</p>
+      <div class="models" id="modelList"></div>
+      <button type="button" class="showmore" id="showMore">Show more models</button>
+    </div>
+
+    <div class="card" id="panelDirect" hidden>
+      <p class="keynote" style="margin:0 0 14px">Already have keys from the companies directly? Add each fighter here — paste the key, type the exact model ID, tap <b>Add fighter</b>. Keys stay in this tab's memory only and go straight from your device to that company. Note: ChatGPT Plus / Claude Pro subscriptions are <b>not</b> API keys — API billing is separate (Gemini and Groq have free tiers, Ollama is fully free on your own computer).</p>
+      <div id="providerList"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="sHead">
+    <div class="sec-head"><span class="num">3</span><h2 id="sHead">In the ring</h2><span class="hint" id="selCount"></span></div>
+    <div class="card">
+      <div class="selected" id="selectedWrap"></div>
+      <div class="judge-row">
+        <label for="judgeSel">🏆 Judge</label>
+        <select id="judgeSel"></select>
+        <span class="hint">The judge reads every fighter's final answer and writes the one best result. Tip: make your strongest AI the judge.</span>
+      </div>
+      <div class="err" id="errBox" role="alert"></div>
+      <div class="err" id="netHelp" style="background:#2a1f08;border-color:var(--amber);color:#ffe2b0">
+        <b>This browser blocked the connection to the AI provider</b> (common inside in-app browsers, or with an ad-blocker/VPN). Your key is probably fine. Fix: download the arena as one file and open it in Chrome/Safari — there the connection works normally, and you paste your key again in that tab.
+        <div style="margin-top:10px"><button type="button" class="ghost" id="downloadArena">⬇ Download arena file (.html)</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="statusPanel" aria-live="polite">
+    <div class="card">
+      <p class="round-label" id="roundLabel">FIGHTING…</p>
+      <div id="statusRows"></div>
+    </div>
+  </section>
+
+  <section id="resultPanel">
+    <div class="result-card">
+      <span class="result-tag">★ BEST ANSWER — WINNER OF THE FIGHT</span>
+      <div class="result-body" id="resultBody"></div>
+      <p class="result-meta" id="resultMeta"></p>
+      <div class="result-actions">
+        <button type="button" class="ghost" id="copyBtn">Copy answer</button>
+        <button type="button" class="ghost" id="downloadBtn">Download .md</button>
+        <button type="button" class="ghost" id="againBtn">Ask another</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Free to use, forever — you only ever pay the AI companies directly if you pick paid models, and ₹0 if you stick to FREE ones. With 7–32 fighters the arena runs tournament heats of 4 so the bill stays sane; the exact call count is always shown before you fight. Individual answers stay hidden by design: only the best result is shown.
+  </footer>
+</main>
+
+<div class="fightbar">
+  <div class="fightbar-inner">
+    <div class="fight-info">
+      <div class="big" id="fightBig">4 fighters ready</div>
+      <div class="small" id="fightSmall"></div>
+    </div>
+    <button type="button" id="cancelBtn">Stop</button>
+    <button type="button" id="fightBtn">FIGHT ⚔</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* Baked snapshot of the OpenRouter catalog (30 Dec 2026) so every model is
+   listed even before/without a network refresh. Chat models only — image,
+   audio and video generators are filtered out (output_modalities !== ["text"],
+   except routers, whose extra outputs are just pass-through).
+   [id, name, $/token in, $/token out, $/request] */
+var MODELS = [["moonshotai/kimi-k3.2-flash","MoonshotAI: Kimi K3.2 Flash","0.0000003","0.0000012","0"],["tencent/hy4.1-flash","Tencent: Hy4.1 flash","0.000000035","0.0000001405","0"],["tencent/hy4.1-flash:tee","Tencent: Hy4.1 flash (TEE)","0.0000006","0.0000024","0"],["openai/gpt-6.2-cyber","OpenAI: GPT-6.2 Cyber","0.00004","0.0002","0"],["anthropic/claude-opus-5.6","Anthropic: Claude Opus 5.6","0.000004","0.00002","0"],["anthropic/claude-opus-5.6:batch","Anthropic: Claude Opus 5.6 (batch)","0.000002","0.00001","0"],["anthropic/claude-sonnet-5.6","Anthropic: Claude Sonnet 5.6","0.000002","0.00001","0"],["anthropic/claude-sonnet-5.6:batch","Anthropic: Claude Sonnet 5.6 (batch)","0.000001","0.000005","0"],["subquadratic/subq-savant-1.5","Subquadratic: SubQ Savant 1.5","0.00000005","0.00000025","0"],["prime-intellect/intellect-4","Prime Intellect: INTELLECT-4","0.0000001","0.0000004","0"],["prime-intellect/intellect-4:free","Prime Intellect: INTELLECT-4 (free)","0","0","0"],["meta/muse-glimmer-1.5","Meta: Muse Glimmer 1.5","0.0000003","0.0000012","0"],["meta/muse-glimmer-1.5:tee","Meta: Muse Glimmer 1.5 (TEE)","0.0000003","0.0000012","0"],["~google/gemini-helium-latest","Google: Gemini Helium Latest","0.0000015","0.0000075","0"],["google/gemini-helium","Google: Gemini Helium","0.0000015","0.0000075","0"],["google/gemini-helium:batch","Google: Gemini Helium (batch)","0.00000075","0.00000375","0"],["mistralai/mistral-5-flash","Mistral: Mistral 5 Flash","0.000000084","0.00000024","0"],["mistralai/mistral-5-nano","Mistral: Mistral 5 Nano","0.000000042","0.00000012","0"],["nex-agi/nex-ic","Nex AGI: Nex-IC","0.0000006","0.0000024","0"],["juice/juice-1","MagicPath: Juice 1","0.000004","0.000022","0"],["scaledown/toolcall-fast","ScaleDown: Toolcall Fast","0.00000004","0","0"],["deepseek/deepseek-v4.1-flash-1214","DeepSeek: DeepSeek V4.1 Flash 1214","0.00000015","0.0000006","0"],["deepseek/deepseek-v4.1-flash-1214:batch","DeepSeek: DeepSeek V4.1 Flash 1214 (batch)","0.00000005","0.00000015","0"],["deepseek/deepseek-v4.1-flash-1214:tee","DeepSeek: DeepSeek V4.1 Flash 1214 (TEE)","0.00000021","0.0000011","0"],["openai/gpt-6.3-astra","OpenAI: GPT-6.3 Astra","0.000008","0.00004","0"],["openai/gpt-6.3-astra:batch","OpenAI: GPT-6.3 Astra (batch)","0.000004","0.00002","0"],["meta/muse-ember-1.1","Meta: Muse Ember 1.1","0.00000007","0.00000035","0"],["qwen/qwen4-35b-a3b","Qwen: Qwen4 35B A3B","0.00000006","0.00000036","0"],["qwen/qwen4-35b-a3b:batch","Qwen: Qwen4 35B A3B (batch)","0.00000003","0.00000018","0"],["qwen/qwen4-35b-a3b:tee","Qwen: Qwen4 35B A3B (TEE)","0.000000029","0.000000175","0"],["minimax/minimax-m4","MiniMax: MiniMax M4","0.0000008","0.0000031","0"],["~recursive/flint-latest:free","Recursive: Flint Latest (free)","0","0","0"],["recursive/flint-v1.1:free","Recursive: Flint 1.1 (free)","0","0","0"],["z-ai/glm-5.4","Z.ai: GLM 5.4","0.0000014","0.0000044","0"],["amazon/ergo-1.0","Amazon Ergo","0.000001","0.000003","0"],["amazon/ergo-1.0:batch","Amazon Ergo (batch)","0.000000496","0.000001451","0"],["amazon/ergo-1.0:tee","Amazon Ergo (TEE)","0.0000016","0.00000505","0"],["scaledown/toolcall:free","ScaleDown: Toolcall (free)","0","0","0"],["~google/gemini-carbon-latest","Google: Gemini Carbon Latest","0.000004","0.00002","0"],["~google/gemini-neon-latest","Google: Gemini Neon Latest","0.000003","0.000015","0"],["~moonshotai/kimi-pro-latest","MoonshotAI: Kimi Pro Latest","0.0000003","0.000008","0"],["~moonshotai/kimi-pro-latest:tee","MoonshotAI: Kimi Pro Latest (TEE)","0.0000027","0.0000135","0"],["stepfun/step-5","StepFun: Step 5","0.000001","0.0000027","0"],["inclusionai/lingsante-3.1-air-vl","inclusionAI: LingSante 3.1 Air VL","0.00000012","0.00000036","0"],["inclusionai/ling-3.2-air","inclusionAI: Ling 3.2 Air","0.0000005","0.000001","0"],["upstage/solar-mini-4-5","Upstage: Solar Mini 4.5","0.00000003","0.00000012","0"],["upstage/solar-pro-4-contributor","Upstage: Solar Pro 4 Contributor","0.00000009","0.00000036","0"],["xiaomi/mimo-v2.6-flash-mopd","Xiaomi: MiMo-V2.6-Flash-MOPD","0.0000005","0.000001","0"],["thinkingmachines/inkling-2-mini","Thinking Machines: Inkling 2 Mini","0.00000002475","0.000000099","0"],["thinkingmachines/inkling-2-mini:tee","Thinking Machines: Inkling 2 Mini (TEE)","0.00000006","0.00000024","0"],["radixark/daisyrose-27b","RadixArk: DaisyRose 27B","0.0000002","0.0000025","0"],["mistralai/pixtral-large-2502","Mistral: Pixtral Large 2502","0.000002","0.000006","0"],["google/gemini-4-neon","Google: Gemini 4 Neon","0.000003","0.000015","0"],["google/gemini-4-neon:batch","Google: Gemini 4 Neon (batch)","0.0000015","0.0000075","0"],["openai/gpt-6.2-astra-pro","OpenAI: GPT-6.2 Astra Pro","0.000008","0.00004","0"],["openai/gpt-6.2-astra-pro:batch","OpenAI: GPT-6.2 Astra Pro (batch)","0.000004","0.00002","0"],["openai/gpt-6.2-astra","OpenAI: GPT-6.2 Astra","0.000008","0.00004","0"],["openai/gpt-6.2-astra:batch","OpenAI: GPT-6.2 Astra (batch)","0.000004","0.00002","0"],["openai/gpt-6.2-sol-pro","OpenAI: GPT-6.2 Sol Pro","0.000002","0.00001","0"],["openai/gpt-6.2-sol-pro:batch","OpenAI: GPT-6.2 Sol Pro (batch)","0.000001","0.000005","0"],["openai/gpt-6.2-sol","OpenAI: GPT-6.2 Sol","0.000002","0.00001","0"],["openai/gpt-6.2-sol:batch","OpenAI: GPT-6.2 Sol (batch)","0.000001","0.000005","0"],["tencent/hy4-flash","Tencent: Hy4 flash","0.00000005","0.0000002","0"],["qwen/qwen4-max","Qwen: Qwen4 Max","0.000001425","0.000004275","0"],["inclusionai/ling-3.2-flash","inclusionAI: Ling 3.2 Flash","0.0000003","0.0000009","0"],["google/gemini-4-hydrogen","Google: Gemini 4 Hydrogen","0.0000015","0.0000075","0"],["google/gemini-4-hydrogen:batch","Google: Gemini 4 Hydrogen (batch)","0.00000075","0.00000375","0"],["baidu/ernie-5.5-flash-preview","Baidu: ERNIE-5.5-Flash-Preview","0.00000028","0.00000113","0"],["baidu/ernie-light-dt-1.0-intl","Baidu: ERNIE-Light-DT-1.0","0.00000113","0.00000394","0"],["google/gemini-4-carbon","Google: Gemini 4 Carbon","0.000004","0.00002","0"],["google/gemini-4-carbon:batch","Google: Gemini 4 Carbon (batch)","0.000002","0.00001","0"],["thinkingmachines/inkling-2-small","Thinking Machines: Inkling 2 Small","0.00000019","0.0000015","0"],["thinkingmachines/inkling-2-small:tee","Thinking Machines: Inkling 2 Small (TEE)","0.0000003","0.000001","0"],["anthropic/claude-fable-5.2","Anthropic: Claude Fable 5.2","0.000008","0.00004","0"],["anthropic/claude-fable-5.2:batch","Anthropic: Claude Fable 5.2 (batch)","0.000004","0.00002","0"],["meta/muse-ember","Meta: Muse Ember","0.0000001","0.0000005","0"],["anthropic/claude-mythos-5.2","Anthropic: Claude Mythos 5.2","0.000008","0.00004","0"],["liquid/lfm-3-1.7b","LiquidAI: LFM3-1.7B","0.00000008","0.0000002","0"],["liquid/lfm-3-1.7b:free","LiquidAI: LFM3-1.7B (free)","0","0","0"],["kt/midm-k-3.0-pro","KT: Mi:dm K 3.0 Pro","0.0000002","0.0000008","0"],["ricursiveai/ripple-65b-preview","Ricursive: Ripple 65B Preview","0.0000002","0.0000006","0"],["tencent/hy4","Tencent: Hy4","0.000000417","0.0000012505","0"],["motif-technologies/motif-3","Motif Technologies: Motif 3","0.0000003","0.0000012","0"],["z-ai/glm-5.3-flashx-legal","Z.ai: GLM 5.3 FlashX Legal","0.00000037","0.00000125","0"],["openai/gpt-5.6-cyber","OpenAI: GPT-5.6 Cyber","0.0000125","0.000075","0"],["anthropic/claude-mythos-5","Anthropic: Claude Mythos 5","0.00001","0.00005","0"],["anthropic/claude-mythos-5.1","Anthropic: Claude Mythos 5.1","0.00001","0.00005","0"],["particle-ai/particle-1","Particle AI: Particle-1","0.00000007","0.0000005","0"],["particle-ai/particle-1:free","Particle AI: Particle-1 (free)","0","0","0"],["openai/gpt-6.1-terra-pro","OpenAI: GPT-6.1 Terra Pro","0.000001","0.000005","0"],["openai/gpt-6.1-terra-pro:batch","OpenAI: GPT-6.1 Terra Pro (batch)","0.0000005","0.0000025","0"],["openai/gpt-6.1-terra","OpenAI: GPT-6.1 Terra","0.000001","0.000005","0"],["openai/gpt-6.1-terra:batch","OpenAI: GPT-6.1 Terra (batch)","0.0000005","0.0000025","0"],["moonshotai/kimi-k3.1-pro","MoonshotAI: Kimi K3.1 Pro","0.0000003","0.000008","0"],["moonshotai/kimi-k3.1-pro:batch","MoonshotAI: Kimi K3.1 Pro (batch)","0.000000372","0.000005583","0"],["moonshotai/kimi-k3.1-pro:tee","MoonshotAI: Kimi K3.1 Pro (TEE)","0.0000027","0.0000135","0"],["minimax/minimax-m3.1-flash","MiniMax: MiniMax M3.1 Flash","0.000000075","0.0000003","0"],["deepseek/deepseek-v4.1-flash-1017","DeepSeek: DeepSeek V4.1 Flash 1017","0.00000004","0.0000003","0"],["deepseek/deepseek-v4.1-flash-1017:batch","DeepSeek: DeepSeek V4.1 Flash 1017 (batch)","0.000000035","0.000000149","0"],["deepseek/deepseek-v4.1-flash-1017:tee","DeepSeek: DeepSeek V4.1 Flash 1017 (TEE)","0.0000003","0.0000012","0"],["elorian/glimpse","Elorian: Glimpse","0.0000006","0.000003","0"],["reflection/beam-1.0-501b-a23b","Reflection: Beam 1.0 501B A23B","0.000000125","0.0000004","0"],["prism-ml/ternary-bonsai-2-9b","PrismML: Ternary Bonsai 2 9B","0.00000008","0.00000013","0"],["meta/muse-spark-open","Meta: Muse Spark Open","0.00000125","0.00000425","0"],["nvidia/nemotron-3.5-super-vl","NVIDIA: Nemotron 3.5 Super VL","0.00000015","0.00000047","0"],["nvidia/nemotron-3.5-super-vl:free","NVIDIA: Nemotron 3.5 Super VL (free)","0","0","0"],["~unbiased/pareto-latest","Pareto Latest","-1","-1","0"],["liquid/lfm-2.5-24b-a2b","LiquidAI: LFM2.5-24B-A2B","0.00000005","0.0000007","0"],["google/gemini-4-argon","Google: Gemini 4 Argon","0.000004","0.00002","0"],["google/gemini-4-argon:batch","Google: Gemini 4 Argon (batch)","0.000002","0.00001","0"],["scaledown/summarize","ScaleDown: Summarize","0.00000004","0","0"],["scaledown/extract","ScaleDown: Extract","0.00000004","0","0"],["meta/muse-wonder","Meta: Muse Wonder","0.000004","0.00002","0"],["anthropic/claude-haiku-5.5","Anthropic: Claude Haiku 5.5","0.0000001","0.0000005","0"],["anthropic/claude-haiku-5.5:batch","Anthropic: Claude Haiku 5.5 (batch)","0.00000005","0.00000025","0"],["mistralai/mistral-large-4-0","Mistral: Mistral Large 4","0.0000007","0.0000021","0"],["inclusionai/ling-3.1-flash","inclusionAI: Ling 3.1 Flash","0.0000004","0.0000012","0"],["openai/gpt-6.1-sol-pro","OpenAI: GPT-6.1 Sol Pro","0.000002","0.00001","0"],["openai/gpt-6.1-sol-pro:batch","OpenAI: GPT-6.1 Sol Pro (batch)","0.000001","0.000005","0"],["openai/gpt-6.1-sol","OpenAI: GPT-6.1 Sol","0.000002","0.00001","0"],["openai/gpt-6.1-sol:batch","OpenAI: GPT-6.1 Sol (batch)","0.000001","0.000005","0"],["anthropic/claude-sonnet-5.5","Anthropic: Claude Sonnet 5.5","0.000002","0.00001","0"],["anthropic/claude-sonnet-5.5:batch","Anthropic: Claude Sonnet 5.5 (batch)","0.000001","0.000005","0"],["perceptron/perceptron-mk1.5","Perceptron: Perceptron Mk1.5","0.00000015","0.0000015","0"],["fireworks/ember-1","Fireworks: Ember-1","0.000003","0.000015","0"],["z-ai/glm-5.3-prime","Z.ai: GLM 5.3 Prime","0.00000168","0.00000528","0"],["qwen/qwen3.8-max-prime","Qwen: Qwen3.8 Max Prime","0.000004","0.000012","0"],["aion-labs/aion-3.5-mini","AionLabs: Aion 3.5 Mini","0.0000007","0.0000014","0"],["aion-labs/aion-3.5","AionLabs: Aion 3.5","0.000003","0.000006","0"],["cohere/command-a-plus","Cohere: Command A+","0.0000003","0.0000015","0"],["openai/gpt-6-luna-pro","OpenAI: GPT-6 Luna Pro","0.0000001","0.0000005","0"],["openai/gpt-6-luna-pro:batch","OpenAI: GPT-6 Luna Pro (batch)","0.00000005","0.00000025","0"],["openai/gpt-6-luna","OpenAI: GPT-6 Luna","0.0000001","0.0000005","0"],["openai/gpt-6-luna:batch","OpenAI: GPT-6 Luna (batch)","0.00000005","0.00000025","0"],["openai/gpt-6-sol-pro","OpenAI: GPT-6 Sol Pro","0.000002","0.00001","0"],["openai/gpt-6-sol-pro:batch","OpenAI: GPT-6 Sol Pro (batch)","0.000001","0.000005","0"],["openai/gpt-6-sol","OpenAI: GPT-6 Sol","0.000002","0.00001","0"],["openai/gpt-6-sol:batch","OpenAI: GPT-6 Sol (batch)","0.000001","0.000005","0"],["anthropic/claude-opus-5.5","Anthropic: Claude Opus 5.5","0.000004","0.00002","0"],["anthropic/claude-opus-5.5:batch","Anthropic: Claude Opus 5.5 (batch)","0.000002","0.00001","0"],["xiaomi/mimo-v2.6-pro-ultraspeed","Xiaomi: MiMo-V2.6-Pro-UltraSpeed","0.00000435","0.0000087","0"],["xiaomi/mimo-v2.6-flash","Xiaomi: MiMo-V2.6-Flash","0.00000014","0.00000028","0"],["xiaomi/mimo-v2.6-pro","Xiaomi: MiMo-V2.6-Pro","0.000000435","0.00000087","0"],["x-ai/grok-4.7","SpaceXSI: Grok 4.7","0.000002","0.000006","0"],["x-ai/grok-4.7:batch","SpaceXSI: Grok 4.7 (batch)","0.0000016","0.0000048","0"],["qwen/qwen3.8-omni-flash","Qwen: Qwen3.8 Omni Flash","0.00000015","0.00000047","0"],["prism-ml/ternary-bonsai-2-27b","PrismML: Ternary Bonsai 2 27B","0.000000075","0.0000005","0"],["z-ai/glm-5.3-flashx","Z.ai: GLM 5.3 FlashX","0.00000037","0.00000125","0"],["~deepseek/deepseek-pro-latest","DeepSeek: DeepSeek Pro Latest","0.00000132","0.00000396","0"],["~deepseek/deepseek-flash-latest","DeepSeek: DeepSeek Flash Latest","0.00000015","0.0000006","0"],["~deepseek/deepseek-flash-latest:tee","DeepSeek: DeepSeek Flash Latest (TEE)","0.00000021","0.0000011","0"],["inference-net/schematron-v2-turbo","Inference.net: Schematron V2 Turbo","0.00000003","0.00000015","0"],["inference-net/schematron-v2-small","Inference.net: Schematron V2 Small","0.00000005","0.00000023","0"],["~openai/gpt-astra-latest","OpenAI: GPT Astra Latest","0.000008","0.00004","0"],["~openai/gpt-sol-latest","OpenAI: GPT Sol Latest","0.000002","0.00001","0"],["~openai/gpt-terra-latest","OpenAI: GPT Terra Latest","0.000001","0.000005","0"],["~openai/gpt-luna-latest","OpenAI: GPT Luna Latest","0.0000001","0.0000005","0"],["sakana/fugu-ultra-v2","Sakana: Fugu Ultra v2","0.000005","0.00003","0"],["sakana/fugu-max","Sakana: Fugu Max","0.000002","0.000006","0"],["deepseek/deepseek-v4.1-flash","DeepSeek: DeepSeek V4.1 Flash","0.00000005","0.00000024","0"],["deepseek/deepseek-v4.1-flash:batch","DeepSeek: DeepSeek V4.1 Flash (batch)","0.00000005","0.00000015","0"],["openai/gpt-6-astra","OpenAI: GPT-6 Astra","0.00001","0.00005","0"],["openai/gpt-6-astra:batch","OpenAI: GPT-6 Astra (batch)","0.000005","0.000025","0"],["openai/gpt-6-astra-pro","OpenAI: GPT-6 Astra Pro","0.00001","0.00005","0"],["openai/gpt-6-astra-pro:batch","OpenAI: GPT-6 Astra Pro (batch)","0.000005","0.000025","0"],["qwen/qwen3.8-max-0902","Qwen: Qwen3.8 Max (0902)","0.000002","0.000006","0"],["qwen/qwen3.8-max-0902:batch","Qwen: Qwen3.8 Max (0902) (batch)","0.00000115","0.00000345","0"],["meta/muse-spark-1.3","Meta: Muse Spark 1.3","0.00000125","0.00000425","0"],["google/gemini-3.8-flash","Google: Gemini 3.8 Flash","0.000000825","0.000004125","0"],["google/gemini-3.8-flash:batch","Google: Gemini 3.8 Flash (batch)","0.000000375","0.000001875","0"],["anthropic/claude-fable-5.1","Anthropic: Claude Fable 5.1","0.00001","0.00005","0"],["anthropic/claude-fable-5.1:batch","Anthropic: Claude Fable 5.1 (batch)","0.000005","0.000025","0"],["ibm-granite/granite-4.2-8b","IBM: Granite 4.2 8B","0.00000006","0.00000015","0"],["~z-ai/glm-flash-latest","Z.ai: GLM Flash Latest","0.000000075","0.00000025","0"],["~z-ai/glm-flash-latest:tee","Z.ai: GLM Flash Latest (TEE)","0.00000008","0.0000005","0"],["qwen/qwen3.8-flash","Qwen: Qwen3.8 Flash","0.00000015","0.00000047","0"],["z-ai/glm-5.3-flash","Z.ai: GLM 5.3 Flash","0.000000075","0.00000025","0"],["z-ai/glm-5.3-flash:batch","Z.ai: GLM 5.3 Flash (batch)","0.000000023","0.000000068","0"],["z-ai/glm-5.3-flash:tee","Z.ai: GLM 5.3 Flash (TEE)","0.00000008","0.0000005","0"],["deepseek/deepseek-v4-flash-vision-exp","DeepSeek: DeepSeek V4 Flash Vision Exp","0.0000002156","0.0000006468","0"],["tencent/hy-mt2-1.8b","Tencent: Hy-MT2-1.8B","0.000000044","0.000000177","0"],["tencent/hy-mt2-30b-a3b","Tencent: Hy-MT2-30B-A3B","0.000000074","0.000000295","0"],["~z-ai/glm-latest","Z.ai: GLM Latest","0.0000014","0.0000044","0"],["~z-ai/glm-latest:free","Z.ai: GLM Latest (free)","0","0","0"],["~z-ai/glm-latest:tee","Z.ai: GLM Latest (TEE)","0.0000018","0.00000575","0"],["tencent/hy-mt2-7b","Tencent: Hy-MT2-7B","0.000000074","0.000000295","0"],["z-ai/glm-5.3","Z.ai: GLM 5.3","0.0000000774","0.000001554","0"],["z-ai/glm-5.3:batch","Z.ai: GLM 5.3 (batch)","0.00000028","0.000001249","0"],["z-ai/glm-5.3:free","Z.ai: GLM 5.3 (free)","0","0","0"],["z-ai/glm-5.3:tee","Z.ai: GLM 5.3 (TEE)","0.0000018","0.00000575","0"],["qwen/qwen3.8-27b","Qwen: Qwen3.8 27B","0.00000006","0.00000196","0"],["qwen/qwen3.8-27b:batch","Qwen: Qwen3.8 27B (batch)","0.00000016","0.000002","0"],["qwen/qwen3.8-27b:tee","Qwen: Qwen3.8 27B (TEE)","0.00000004","0.00000125","0"],["google/gemini-3.7-flash","Google: Gemini 3.7 Flash","0.00000075","0.00000375","0"],["google/gemini-3.7-flash:batch","Google: Gemini 3.7 Flash (batch)","0.000000375","0.000001875","0"],["bytedance-seed/seed-2-1-turbo","ByteDance Seed: Seed 2.1 Turbo","0.0000005","0.0000025","0"],["qwen/qwen3.8-2.4t-a95b","Qwen: Qwen3.8 2.4T A95B","0.000002","0.000006","0"],["deepseek/deepseek-v4-pro-0813","DeepSeek: DeepSeek V4 Pro 0813","0.00000132","0.00000396","0"],["x-ai/grok-4.6","SpaceXSI: Grok 4.6","0.000002","0.000006","0"],["x-ai/grok-4.6:batch","SpaceXSI: Grok 4.6 (batch)","0.0000016","0.0000048","0"],["nvidia/nemotron-3.5-lightning","NVIDIA: Nemotron 3.5 Lightning","0.00000005","0.00000016","0"],["nvidia/nemotron-3.5-lightning:free","NVIDIA: Nemotron 3.5 Lightning (free)","0","0","0"],["sakana/sakana-namazu","Sakana: Sakana Namazu","0.0000019","0.000006","0"],["upstage/solar-pro4","Upstage: Solar Pro 4","0.00000015","0.0000006","0"],["meta/muse-glimmer-30b","Meta: Muse Glimmer 30B","0.0000003","0.0000012","0"],["meta/muse-glimmer-30b:batch","Meta: Muse Glimmer 30B (batch)","0.00000024","0.00000096","0"],["meta/muse-spark-1.2","Meta: Muse Spark 1.2","0.00000125","0.00000425","0"],["~deepseek/deepseek-v4-flash-latest","DeepSeek: DeepSeek V4 Flash Latest","0.00000006","0.00000018","0"],["deepseek/deepseek-v4-flash-0731","DeepSeek: DeepSeek V4 Flash 0731","0.00000006","0.00000018","0"],["deepseek/deepseek-v4-flash-0731:batch","DeepSeek: DeepSeek V4 Flash 0731 (batch)","0.000000048","0.000000144","0"],["thinkingmachines/inkling-small:batch","Thinking Machines: Inkling Small (batch)","0.00000036","0.00000096","0"],["qwen/qwen3.7-flash","Qwen: Qwen3.7 Flash","0.00000003","0.00000013","0"],["anthropic/claude-opus-5","Anthropic: Claude Opus 5","0.000005","0.000025","0"],["anthropic/claude-opus-5:batch","Anthropic: Claude Opus 5 (batch)","0.0000025","0.0000125","0"],["google/gemini-3.6-flash","Google: Gemini 3.6 Flash","0.00000075","0.00000375","0"],["google/gemini-3.6-flash:batch","Google: Gemini 3.6 Flash (batch)","0.000000375","0.000001875","0"],["google/gemini-3.5-flash-lite","Google: Gemini 3.5 Flash Lite","0.0000003","0.0000025","0"],["google/gemini-3.5-flash-lite:batch","Google: Gemini 3.5 Flash Lite (batch)","0.00000015","0.00000125","0"],["thinkingmachines/inkling","Thinking Machines: Inkling","0.0000012","0.000005","0"],["moonshotai/kimi-k3","MoonshotAI: Kimi K3","0.000000192","0.0000159","0"],["moonshotai/kimi-k3:batch","MoonshotAI: Kimi K3 (batch)","0.00000228","0.0000114","0"],["meta/muse-spark-1.1","Meta: Muse Spark 1.1","0.00000125","0.00000425","0"],["openai/gpt-5.6-luna-pro","OpenAI: GPT-5.6 Luna Pro","0.0000002","0.0000012","0"],["openai/gpt-5.6-luna-pro:batch","OpenAI: GPT-5.6 Luna Pro (batch)","0.0000001","0.0000006","0"],["openai/gpt-5.6-luna","OpenAI: GPT-5.6 Luna","0.0000002","0.0000012","0"],["openai/gpt-5.6-luna:batch","OpenAI: GPT-5.6 Luna (batch)","0.0000001","0.0000006","0"],["openai/gpt-5.6-terra-pro","OpenAI: GPT-5.6 Terra Pro","0.000002","0.000012","0"],["openai/gpt-5.6-terra-pro:batch","OpenAI: GPT-5.6 Terra Pro (batch)","0.000001","0.000006","0"],["openai/gpt-5.6-terra","OpenAI: GPT-5.6 Terra","0.000002","0.000012","0"],["openai/gpt-5.6-terra:batch","OpenAI: GPT-5.6 Terra (batch)","0.000001","0.000006","0"],["openai/gpt-5.6-sol-pro","OpenAI: GPT-5.6 Sol Pro","0.000005","0.00003","0"],["openai/gpt-5.6-sol-pro:batch","OpenAI: GPT-5.6 Sol Pro (batch)","0.0000025","0.000015","0"],["openai/gpt-5.6-sol","OpenAI: GPT-5.6 Sol","0.0000055","0.000033","0"],["openai/gpt-5.6-sol:batch","OpenAI: GPT-5.6 Sol (batch)","0.0000025","0.000015","0"],["x-ai/grok-4.5","SpaceXSI: Grok 4.5","0.000002","0.000006","0"],["~x-ai/grok-latest","xAI: Grok Latest","0.000002","0.000006","0"],["aion-labs/aion-3.0-mini","AionLabs: Aion-3.0-Mini","0.0000007","0.0000014","0"],["aion-labs/aion-3.0","AionLabs: Aion-3.0","0.000003","0.000006","0"],["anthropic/claude-sonnet-5","Anthropic: Claude Sonnet 5","0.000002","0.00001","0"],["anthropic/claude-sonnet-5:batch","Anthropic: Claude Sonnet 5 (batch)","0.000001","0.000005","0"],["sakana/fugu-ultra","Sakana: Fugu Ultra","0.000005","0.00003","0"],["z-ai/glm-5.2","Z.ai: GLM 5.2","0.000000065","0.0000052","0"],["moonshotai/kimi-k2.7-code","MoonshotAI: Kimi K2.7 Code","0.00000063","0.0000035","0"],["~anthropic/claude-fable-latest","Anthropic: Claude Fable Latest","0.000008","0.00004","0"],["anthropic/claude-fable-5","Anthropic: Claude Fable 5","0.00001","0.00005","0"],["anthropic/claude-fable-5:batch","Anthropic: Claude Fable 5 (batch)","0.000005","0.000025","0"],["nvidia/nemotron-3-ultra-550b-a55b","NVIDIA: Nemotron 3 Ultra","0.0000003","0.0000012","0"],["nvidia/nemotron-3-ultra-550b-a55b:free","NVIDIA: Nemotron 3 Ultra (free)","0","0","0"],["qwen/qwen3.7-plus","Qwen: Qwen3.7 Plus","0.00000032","0.00000128","0"],["qwen/qwen3.7-plus:batch","Qwen: Qwen3.7 Plus (batch)","0.00000023","0.00000092","0"],["minimax/minimax-m3","MiniMax: MiniMax M3","0.0000003","0.0000012","0"],["minimax/minimax-m3:batch","MiniMax: MiniMax M3 (batch)","0.000000224","0.00000088","0"],["stepfun/step-3.7-flash","StepFun: Step 3.7 Flash","0.0000002","0.00000115","0"],["anthropic/claude-opus-4.8","Anthropic: Claude Opus 4.8","0.000005","0.000025","0"],["anthropic/claude-opus-4.8:batch","Anthropic: Claude Opus 4.8 (batch)","0.0000025","0.0000125","0"],["qwen/qwen3.7-max","Qwen: Qwen3.7 Max","0.000001475","0.000004425","0"],["google/gemini-3.5-flash","Google: Gemini 3.5 Flash","0.0000015","0.000009","0"],["google/gemini-3.5-flash:batch","Google: Gemini 3.5 Flash (batch)","0.00000075","0.0000045","0"],["perceptron/perceptron-mk1","Perceptron: Perceptron Mk1","0.00000015","0.0000015","0"],["google/gemini-3.1-flash-lite","Google: Gemini 3.1 Flash Lite","0.00000025","0.0000015","0"],["google/gemini-3.1-flash-lite:batch","Google: Gemini 3.1 Flash Lite (batch)","0.000000125","0.00000075","0"],["openai/gpt-chat-latest","OpenAI: GPT Chat Latest","0.000005","0.00003","0"],["x-ai/grok-4.3","SpaceXSI: Grok 4.3","0.00000125","0.0000025","0"],["x-ai/grok-4.3:batch","SpaceXSI: Grok 4.3 (batch)","0.000001","0.000002","0"],["mistralai/mistral-medium-3-5","Mistral: Mistral Medium 3.5","0.0000015","0.0000075","0"],["mistralai/mistral-medium-3-5:batch","Mistral: Mistral Medium 3.5 (batch)","0.00000075","0.00000375","0"],["nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free","NVIDIA: Nemotron 3 Nano Omni (free)","0","0","0"],["~anthropic/claude-haiku-latest","Anthropic: Claude Haiku Latest","0.0000001","0.0000005","0"],["~openai/gpt-mini-latest","OpenAI: GPT Mini Latest","0.00000075","0.0000045","0"],["~google/gemini-pro-latest","Google: Gemini Pro Latest","0.000004","0.00002","0"],["~moonshotai/kimi-latest","MoonshotAI: Kimi Latest","0.000000192","0.0000159","0"],["~google/gemini-flash-latest","Google: Gemini Flash Latest","0.0000015","0.0000075","0"],["~anthropic/claude-sonnet-latest","Anthropic: Claude Sonnet Latest","0.000002","0.00001","0"],["qwen/qwen3.5-plus-20260420","Qwen: Qwen3.5 Plus 2026-04-20","0.0000003","0.0000018","0"],["qwen/qwen3.6-flash","Qwen: Qwen3.6 Flash","0.0000001875","0.000001125","0"],["qwen/qwen3.6-35b-a3b","Qwen: Qwen3.6 35B A3B","0.00000012","0.0000009","0"],["qwen/qwen3.6-27b","Qwen: Qwen3.6 27B","0.00000045","0.0000032","0"],["qwen/qwen3.6-27b:tee","Qwen: Qwen3.6 27B (TEE)","0.00000031","0.00000304","0"],["openai/gpt-5.5-pro","OpenAI: GPT-5.5 Pro","0.00003","0.00018","0"],["openai/gpt-5.5-pro:batch","OpenAI: GPT-5.5 Pro (batch)","0.000015","0.00009","0"],["openai/gpt-5.5","OpenAI: GPT-5.5","0.000005","0.00003","0"],["openai/gpt-5.5:batch","OpenAI: GPT-5.5 (batch)","0.0000025","0.000015","0"],["deepseek/deepseek-v4-pro","DeepSeek: DeepSeek V4 Pro 0423","0.0000009","0.0000017","0"],["deepseek/deepseek-v4-flash","DeepSeek: DeepSeek V4 Flash 0423","0.00000009","0.00000018","0"],["~anthropic/claude-opus-latest","Anthropic: Claude Opus Latest","0.000004","0.00002","0"],["moonshotai/kimi-k2.6","MoonshotAI: Kimi K2.6","0.00000065","0.00000341","0"],["anthropic/claude-opus-4.7","Anthropic: Claude Opus 4.7","0.000005","0.000025","0"],["anthropic/claude-opus-4.7:batch","Anthropic: Claude Opus 4.7 (batch)","0.0000025","0.0000125","0"],["z-ai/glm-5.1","Z.ai: GLM 5.1","0.00000195","0.0000062","0"],["z-ai/glm-5.1:tee","Z.ai: GLM 5.1 (TEE)","0.00000195","0.0000062","0"],["google/gemma-4-26b-a4b-it","Google: Gemma 4 26B A4B ","0.0000000455","0.000000221","0"],["google/gemma-4-26b-a4b-it:free","Google: Gemma 4 26B A4B  (free)","0","0","0"],["google/gemma-4-26b-a4b-it:tee","Google: Gemma 4 26B A4B  (TEE)","0.000000032","0.000000117","0"],["google/gemma-4-31b-it","Google: Gemma 4 31B","0.000000087","0.000000146","0"],["google/gemma-4-31b-it:free","Google: Gemma 4 31B (free)","0","0","0"],["google/gemma-4-31b-it:tee","Google: Gemma 4 31B (TEE)","0.000000095","0.00000029","0"],["qwen/qwen3.6-plus","Qwen: Qwen3.6 Plus","0.000000325","0.00000195","0"],["z-ai/glm-5v-turbo","Z.ai: GLM 5V Turbo","0.0000012","0.000004","0"],["x-ai/grok-4.20-multi-agent","SpaceXSI: Grok 4.20 Multi-Agent","0.00000125","0.0000025","0"],["x-ai/grok-4.20","SpaceXSI: Grok 4.20","0.00000125","0.0000025","0"],["rekaai/reka-edge","Reka Edge","0.0000001","0.0000001","0"],["minimax/minimax-m2.7","MiniMax: MiniMax M2.7","0.0000006","0.0000018","0"],["openai/gpt-5.4-nano","OpenAI: GPT-5.4 Nano","0.0000002","0.00000125","0"],["openai/gpt-5.4-nano:batch","OpenAI: GPT-5.4 Nano (batch)","0.0000001","0.000000625","0"],["openai/gpt-5.4-mini","OpenAI: GPT-5.4 Mini","0.00000075","0.0000045","0"],["openai/gpt-5.4-mini:batch","OpenAI: GPT-5.4 Mini (batch)","0.000000375","0.00000225","0"],["mistralai/mistral-small-2603","Mistral: Mistral Small 4","0.00000015","0.0000006","0"],["mistralai/mistral-small-2603:batch","Mistral: Mistral Small 4 (batch)","0.000000075","0.0000003","0"],["nvidia/nemotron-3-super-120b-a12b","NVIDIA: Nemotron 3 Super","0.000000075","0.0000004","0"],["bytedance-seed/seed-2.0-lite","ByteDance Seed: Seed-2.0-Lite","0.00000025","0.000002","0"],["qwen/qwen3.5-9b","Qwen: Qwen3.5-9B","0.000000085","0.000000125","0"],["openai/gpt-5.4-pro","OpenAI: GPT-5.4 Pro","0.00003","0.00018","0"],["openai/gpt-5.4-pro:batch","OpenAI: GPT-5.4 Pro (batch)","0.000015","0.00009","0"],["openai/gpt-5.4","OpenAI: GPT-5.4","0.0000025","0.000015","0"],["openai/gpt-5.4:batch","OpenAI: GPT-5.4 (batch)","0.00000125","0.0000075","0"],["bytedance-seed/seed-2.0-mini","ByteDance Seed: Seed-2.0-Mini","0.0000001","0.0000004","0"],["qwen/qwen3.5-35b-a3b","Qwen: Qwen3.5-35B-A3B","0.00000014","0.000001","0"],["qwen/qwen3.5-27b","Qwen: Qwen3.5-27B","0.00000026","0.0000026","0"],["qwen/qwen3.5-27b:tee","Qwen: Qwen3.5-27B (TEE)","0.000000225","0.00000188","0"],["qwen/qwen3.5-122b-a10b","Qwen: Qwen3.5-122B-A10B","0.00000026","0.00000208","0"],["qwen/qwen3.5-flash-02-23","Qwen: Qwen3.5-Flash","0.000000065","0.00000026","0"],["google/gemini-3.1-pro-preview-customtools","Google: Gemini 3.1 Pro Preview Custom Tools","0.000002","0.000012","0"],["openai/gpt-5.3-codex","OpenAI: GPT-5.3-Codex","0.00000175","0.000014","0"],["aion-labs/aion-2.0","AionLabs: Aion-2.0","0.0000008","0.0000016","0"],["google/gemini-3.1-pro-preview","Google: Gemini 3.1 Pro Preview","0.000002","0.000012","0"],["google/gemini-3.1-pro-preview:batch","Google: Gemini 3.1 Pro Preview (batch)","0.000001","0.000006","0"],["anthropic/claude-sonnet-4.6","Anthropic: Claude Sonnet 4.6","0.000003","0.000015","0"],["anthropic/claude-sonnet-4.6:batch","Anthropic: Claude Sonnet 4.6 (batch)","0.0000015","0.0000075","0"],["qwen/qwen3.5-plus-02-15","Qwen: Qwen3.5 Plus 2026-02-15","0.00000026","0.00000156","0"],["qwen/qwen3.5-397b-a17b","Qwen: Qwen3.5 397B A17B","0.0000005","0.0000036","0"],["minimax/minimax-m2.5","MiniMax: MiniMax M2.5","0.0000003","0.0000012","0"],["z-ai/glm-5","Z.ai: GLM 5","0.0000006","0.00000192","0"],["anthropic/claude-opus-4.6","Anthropic: Claude Opus 4.6","0.000005","0.000025","0"],["anthropic/claude-opus-4.6:batch","Anthropic: Claude Opus 4.6 (batch)","0.0000025","0.0000125","0"],["qwen/qwen3-coder-next","Qwen: Qwen3 Coder Next","0.00000012","0.0000008","0"],["qwen/qwen3-coder-next:tee","Qwen: Qwen3 Coder Next (TEE)","0.00000011","0.0000008","0"],["moonshotai/kimi-k2.5","MoonshotAI: Kimi K2.5","0.0000006","0.000003","0"],["writer/palmyra-x5","Writer: Palmyra X5","0.0000006","0.000006","0"],["z-ai/glm-4.7-flash","Z.ai: GLM 4.7 Flash","0.0000000605","0.0000004","0"],["openai/gpt-5.2-codex","OpenAI: GPT-5.2-Codex","0.00000175","0.000014","0"],["z-ai/glm-4.7","Z.ai: GLM 4.7","0.0000004","0.00000175","0"],["google/gemini-3-flash-preview","Google: Gemini 3 Flash Preview","0.0000005","0.000003","0"],["google/gemini-3-flash-preview:batch","Google: Gemini 3 Flash Preview (batch)","0.00000025","0.0000015","0"],["openai/gpt-5.2-chat","OpenAI: GPT-5.2 Chat","0.00000175","0.000014","0"],["openai/gpt-5.2-pro","OpenAI: GPT-5.2 Pro","0.000021","0.000168","0"],["openai/gpt-5.2-pro:batch","OpenAI: GPT-5.2 Pro (batch)","0.0000105","0.000084","0"],["openai/gpt-5.2","OpenAI: GPT-5.2","0.00000175","0.000014","0"],["openai/gpt-5.2:batch","OpenAI: GPT-5.2 (batch)","0.000000875","0.000007","0"],["relace/relace-search","Relace: Relace Search","0.000001","0.000003","0"],["z-ai/glm-4.6v","Z.ai: GLM 4.6V","0.0000003","0.0000009","0"],["openai/gpt-5.1-codex-max","OpenAI: GPT-5.1-Codex-Max","0.00000125","0.00001","0"],["amazon/nova-2-lite-v1","Amazon: Nova 2 Lite","0.00000033","0.00000275","0"],["mistralai/ministral-14b-2512","Mistral: Ministral 3 14B 2512","0.0000002","0.0000002","0"],["mistralai/ministral-8b-2512","Mistral: Ministral 3 8B 2512","0.00000015","0.00000015","0"],["mistralai/ministral-8b-2512:batch","Mistral: Ministral 3 8B 2512 (batch)","0.000000075","0.000000075","0"],["mistralai/ministral-3b-2512","Mistral: Ministral 3 3B 2512","0.0000001","0.0000001","0"],["mistralai/mistral-large-2512","Mistral: Mistral Large 3 2512","0.0000005","0.0000015","0"],["mistralai/mistral-large-2512:batch","Mistral: Mistral Large 3 2512 (batch)","0.00000025","0.00000075","0"],["deepseek/deepseek-v3.2","DeepSeek: DeepSeek V3.2","0.00000026","0.00000038","0"],["deepseek/deepseek-v3.2:tee","DeepSeek: DeepSeek V3.2 (TEE)","0.00000142","0.0000047","0"],["anthropic/claude-opus-4.5","Anthropic: Claude Opus 4.5","0.000005","0.000025","0"],["anthropic/claude-opus-4.5:batch","Anthropic: Claude Opus 4.5 (batch)","0.0000025","0.0000125","0"],["openai/gpt-5.1","OpenAI: GPT-5.1","0.00000125","0.00001","0"],["openai/gpt-5.1:batch","OpenAI: GPT-5.1 (batch)","0.000000625","0.000005","0"],["openai/gpt-5.1-codex","OpenAI: GPT-5.1-Codex","0.00000125","0.00001","0"],["openai/gpt-5.1-codex-mini","OpenAI: GPT-5.1-Codex-Mini","0.00000025","0.000002","0"],["perplexity/sonar-pro-search","Perplexity: Sonar Pro Search","0.000003","0.000015","0"],["mistralai/voxtral-small-24b-2507","Mistral: Voxtral Small 24B 2507","0.0000001","0.0000003","0"],["openai/gpt-oss-safeguard-20b","OpenAI: gpt-oss-safeguard-20b","0.00000017","0.00000036","0"],["anthropic/claude-haiku-4.5","Anthropic: Claude Haiku 4.5","0.000001","0.000005","0"],["anthropic/claude-haiku-4.5:batch","Anthropic: Claude Haiku 4.5 (batch)","0.0000005","0.0000025","0"],["qwen/qwen3-vl-8b-instruct","Qwen: Qwen3 VL 8B Instruct","0.00000025","0.00000075","0"],["qwen/qwen3-vl-30b-a3b-instruct","Qwen: Qwen3 VL 30B A3B Instruct","0.00000015","0.0000006","0"],["qwen/qwen3-vl-30b-a3b-instruct:tee","Qwen: Qwen3 VL 30B A3B Instruct (TEE)","0.00000017","0.00000065","0"],["z-ai/glm-4.6","Z.ai: GLM 4.6","0.0000005","0.000002","0"],["anthropic/claude-sonnet-4.5","Anthropic: Claude Sonnet 4.5","0.000003","0.000015","0"],["deepseek/deepseek-v3.2-exp","DeepSeek: DeepSeek V3.2 Exp","0.00000027","0.00000041","0"],["thedrummer/cydonia-24b-v4.1","TheDrummer: Cydonia 24B V4.1","0.0000003","0.0000005","0"],["relace/relace-apply-3","Relace: Relace Apply 3","0.00000085","0.00000125","0"],["qwen/qwen3-vl-235b-a22b-instruct","Qwen: Qwen3 VL 235B A22B Instruct","0.00000021","0.0000019","0"],["deepseek/deepseek-v3.1-terminus","DeepSeek: DeepSeek V3.1 Terminus","0.00000027","0.000001","0"],["qwen/qwen3-coder-flash","Qwen: Qwen3 Coder Flash","0.000000195","0.000000975","0"],["qwen/qwen3-next-80b-a3b-instruct","Qwen: Qwen3 Next 80B A3B Instruct","0.00000009","0.0000011","0"],["deepseek/deepseek-chat-v3.1","DeepSeek: DeepSeek V3.1","0.00000025","0.00000095","0"],["openai/gpt-5","OpenAI: GPT-5","0.00000125","0.00001","0"],["openai/gpt-5-mini","OpenAI: GPT-5 Mini","0.00000025","0.000002","0"],["openai/gpt-5-nano","OpenAI: GPT-5 Nano","0.00000005","0.0000004","0"],["openai/gpt-oss-120b","OpenAI: gpt-oss-120b","0.00000009","0.00000036","0"],["openai/gpt-oss-120b:batch","OpenAI: gpt-oss-120b (batch)","0.0000000296","0.000000136","0"],["openai/gpt-oss-120b:tee","OpenAI: gpt-oss-120b (TEE)","0.00000012","0.0000005","0"],["openai/gpt-oss-20b","OpenAI: gpt-oss-20b","0.00000003","0.00000013","0"],["openai/gpt-oss-20b:batch","OpenAI: gpt-oss-20b (batch)","0.000000024","0.000000112","0"],["anthropic/claude-opus-4.1","Anthropic: Claude Opus 4.1","0.000015","0.000075","0"],["mistralai/codestral-2508","Mistral: Codestral 2508","0.0000003","0.0000009","0"],["mistralai/codestral-2508:batch","Mistral: Codestral 2508 (batch)","0.00000015","0.00000045","0"],["qwen/qwen3-coder-30b-a3b-instruct","Qwen: Qwen3 Coder 30B A3B Instruct","0.00000007","0.00000028","0"],["qwen/qwen3-30b-a3b-instruct-2507","Qwen: Qwen3 30B A3B Instruct 2507","0.0000001","0.00000032","0"],["qwen/qwen3-30b-a3b-instruct-2507:tee","Qwen: Qwen3 30B A3B Instruct 2507 (TEE)","0.0000001","0.00000032","0"],["z-ai/glm-4.5-air","Z.ai: GLM 4.5 Air","0.0000002","0.0000011","0"],["qwen/qwen3-coder","Qwen: Qwen3 Coder 480B A35B","0.0000003","0.000001","0"],["bytedance/ui-tars-1.5-7b","ByteDance: UI-TARS 7B ","0.0000001","0.0000002","0"],["google/gemini-2.5-flash-lite","Google: Gemini 2.5 Flash Lite","0.0000001","0.0000004","0"],["qwen/qwen3-235b-a22b-2507","Qwen: Qwen3 235B A22B Instruct 2507","0.00000009","0.00000055","0"],["cognitivecomputations/dolphin-mistral-24b-venice-edition","Venice: Uncensored","0.0000001","0.00000045","0"],["tngtech/deepseek-r1t2-chimera","TNG: DeepSeek R1T2 Chimera","0.000001","0.000002625","0"],["morph/morph-v3-large","Morph: Morph V3 Large","0.0000009","0.0000019","0"],["morph/morph-v3-large:batch","Morph: Morph V3 Large (batch)","0.00000045","0.00000095","0"],["morph/morph-v3-fast","Morph: Morph V3 Fast","0.0000008","0.0000012","0"],["mistralai/mistral-small-3.2-24b-instruct","Mistral: Mistral Small 3.2 24B","0.000000075","0.0000002","0"],["deepseek/deepseek-r1-0528","DeepSeek: R1 0528","0.0000005","0.00000215","0"],["meta-llama/llama-guard-4-12b","Meta: Llama Guard 4 12B","0.00000018","0.00000018","0"],["qwen/qwen3-30b-a3b","Qwen: Qwen3 30B A3B","0.00000012","0.0000005","0"],["qwen/qwen3-14b","Qwen: Qwen3 14B","0.00000012","0.00000024","0"],["qwen/qwen3-32b","Qwen: Qwen3 32B","0.00000008","0.00000028","0"],["openai/gpt-4.1","OpenAI: GPT-4.1","0.000002","0.000008","0"],["openai/gpt-4.1:batch","OpenAI: GPT-4.1 (batch)","0.000001","0.000004","0"],["openai/gpt-4.1-mini","OpenAI: GPT-4.1 Mini","0.0000004","0.0000016","0"],["openai/gpt-4.1-mini:batch","OpenAI: GPT-4.1 Mini (batch)","0.0000002","0.0000008","0"],["openai/gpt-4.1-nano","OpenAI: GPT-4.1 Nano","0.0000001","0.0000004","0"],["meta-llama/llama-4-maverick","Meta: Llama 4 Maverick","0.00000035","0.000001","0"],["meta-llama/llama-4-scout","Meta: Llama 4 Scout","0.0000001","0.0000003","0"],["deepseek/deepseek-chat-v3-0324","DeepSeek: DeepSeek V3 0324","0.00000025","0.000001","0"],["mistralai/mistral-small-3.1-24b-instruct","Mistral: Mistral Small 3.1 24B","0.000000351","0.000000555","0"],["google/gemma-3-4b-it","Google: Gemma 3 4B","0.00000005","0.0000001","0"],["google/gemma-3-12b-it","Google: Gemma 3 12B","0.00000005","0.00000015","0"],["cohere/command-a","Cohere: Command A","0.0000025","0.00001","0"],["rekaai/reka-flash-3","Reka Flash 3","0.0000001","0.0000002","0"],["google/gemma-3-27b-it","Google: Gemma 3 27B","0.00000008","0.00000045","0"],["thedrummer/skyfall-36b-v2","TheDrummer: Skyfall 36B V2","0.00000055","0.0000008","0"],["perplexity/sonar-reasoning-pro","Perplexity: Sonar Reasoning Pro","0.000002","0.000008","0"],["perplexity/sonar-pro","Perplexity: Sonar Pro","0.000003","0.000015","0"],["perplexity/sonar-deep-research","Perplexity: Sonar Deep Research","0.000002","0.000008","0"],["aion-labs/aion-rp-llama-3.1-8b","AionLabs: Aion-RP 1.0 (8B)","0.0000008","0.0000016","0"],["qwen/qwen2.5-vl-72b-instruct","Qwen: Qwen2.5 VL 72B Instruct","0.0000008","0.000001","0"],["qwen/qwen-plus","Qwen: Qwen-Plus","0.00000026","0.00000078","0"],["mistralai/mistral-small-24b-instruct-2501","Mistral: Mistral Small 3","0.00000005","0.00000008","0"],["perplexity/sonar","Perplexity: Sonar","0.000001","0.000001","0"],["microsoft/phi-4","Microsoft: Phi 4","0.00000007","0.00000014","0"],["deepseek/deepseek-chat","DeepSeek: DeepSeek V3","0.0000002574","0.0000010287","0"],["cohere/command-r7b-12-2024","Cohere: Command R7B (12-2024)","0.0000000375","0.00000015","0"],["meta-llama/llama-3.3-70b-instruct","Meta: Llama 3.3 70B Instruct","0.00000059","0.00000079","0"],["amazon/nova-lite-v1","Amazon: Nova Lite 1.0","0.00000006","0.00000024","0"],["amazon/nova-micro-v1","Amazon: Nova Micro 1.0","0.000000035","0.00000014","0"],["amazon/nova-pro-v1","Amazon: Nova Pro 1.0","0.0000008","0.0000032","0"],["openai/gpt-4o-2024-11-20","OpenAI: GPT-4o (2024-11-20)","0.0000025","0.00001","0"],["qwen/qwen-2.5-coder-32b-instruct","Qwen2.5 Coder 32B Instruct","0.00000066","0.000001","0"],["thedrummer/unslopnemo-12b","TheDrummer: UnslopNemo 12B","0.0000004","0.0000004","0"],["meta-llama/llama-3.2-3b-instruct","Meta: Llama 3.2 3B Instruct","0.00000005","0.00000033","0"],["qwen/qwen-2.5-72b-instruct","Qwen2.5 72B Instruct","0.00000036","0.0000004","0"],["cohere/command-r-08-2024","Cohere: Command R (08-2024)","0.00000015","0.0000006","0"],["cohere/command-r-plus-08-2024","Cohere: Command R+ (08-2024)","0.0000025","0.00001","0"],["sao10k/l3-lunaris-8b","Sao10K: Llama 3 8B Lunaris","0.00000004","0.00000005","0"],["openai/gpt-4o-2024-08-06","OpenAI: GPT-4o (2024-08-06)","0.0000025","0.00001","0"],["meta-llama/llama-3.1-70b-instruct","Meta: Llama 3.1 70B Instruct","0.00000072","0.00000072","0"],["meta-llama/llama-3.1-8b-instruct","Meta: Llama 3.1 8B Instruct","0.00000002","0.00000004","0"],["mistralai/mistral-nemo","Mistral: Mistral Nemo","0.000000029","0.00000003","0"],["mistralai/mistral-nemo:tee","Mistral: Mistral Nemo (TEE)","0.00000003","0.00000003","0"],["openai/gpt-4o-mini","OpenAI: GPT-4o-mini","0.00000015","0.0000006","0"],["openai/gpt-4o-mini-2024-07-18","OpenAI: GPT-4o-mini (2024-07-18)","0.00000015","0.0000006","0"],["openai/gpt-4o-mini:batch","OpenAI: GPT-4o-mini (batch)","0.000000075","0.0000003","0"],["google/gemma-2-27b-it","Google: Gemma 2 27B","0.00000065","0.00000065","0"],["openai/gpt-4o","OpenAI: GPT-4o","0.0000025","0.00001","0"],["openai/gpt-4o-2024-05-13","OpenAI: GPT-4o (2024-05-13)","0.000005","0.000015","0"],["openai/gpt-4o:batch","OpenAI: GPT-4o (batch)","0.00000125","0.000005","0"],["gryphe/mythomax-l2-13b","MythoMax 13B","0.00000008","0.00000011","0"],["openrouter/auto","Auto Router","-1","-1","0"],["openrouter/auto-code","Auto Code","-1","-1","0"],["typesafe/jev-router","TypeSafe: Jev Router","-1","-1","0"],["nvidia/switchyard","NVIDIA: Switchyard","-1","-1","0"],["openrouter/auto-beta","Auto Router (Beta)","-1","-1","0"],["openrouter/fusion","OpenRouter: Fusion","-1","-1","0"],["openrouter/pareto-code","Pareto Code Router","-1","-1","0"],["openrouter/free","Free Models Router","0","0","0"],["openrouter/bodybuilder","Body Builder (beta)","-1","-1","0"]];
+var catalogNote = "catalog snapshot · 30 Dec 2026";
+
+var PROVIDERS = [
+  {id:"openai",    name:"OpenAI — ChatGPT",   type:"openai",   url:"https://api.openai.com/v1/chat/completions",              note:"Paid API credits needed (separate from ChatGPT Plus)."},
+  {id:"anthropic", name:"Anthropic — Claude", type:"anthropic",url:"https://api.anthropic.com/v1/messages",                   note:"Paid API credits needed (separate from Claude Pro)."},
+  {id:"google",    name:"Google — Gemini",    type:"gemini",   url:"https://generativelanguage.googleapis.com/v1beta/models/",note:"Free tier available on Google AI Studio keys."},
+  {id:"xai",       name:"xAI — Grok",         type:"openai",   url:"https://api.x.ai/v1/chat/completions",                    note:"Paid API credits needed."},
+  {id:"deepseek",  name:"DeepSeek",           type:"openai",   url:"https://api.deepseek.com/chat/completions",               note:"Very cheap per fight."},
+  {id:"groq",      name:"Groq",               type:"openai",   url:"https://api.groq.com/openai/v1/chat/completions",         note:"Free tier, very fast open models."},
+  {id:"mistral",   name:"Mistral",            type:"openai",   url:"https://api.mistral.ai/v1/chat/completions",              note:"Free tier available."},
+  {id:"together",  name:"Together AI",        type:"openai",   url:"https://api.together.xyz/v1/chat/completions",            note:"Hundreds of open models behind one key."},
+  {id:"fireworks", name:"Fireworks AI",       type:"openai",   url:"https://api.fireworks.ai/inference/v1/chat/completions",  note:"Fast open models."},
+  {id:"cerebras",  name:"Cerebras",           type:"openai",   url:"https://api.cerebras.ai/v1/chat/completions",             note:"Free tier, extremely fast."},
+  {id:"ollama",    name:"Ollama — on my computer", type:"openai", url:"http://localhost:11434/v1/chat/completions", noKey:true, note:"100% free, no key. Ollama must be running on this device; model = the name you pulled, e.g. llama3.1."},
+  {id:"custom",    name:"Any other AI (OpenAI-compatible)", type:"custom", url:"", note:"Paste the provider's base URL (ending in /v1), your key, and the model ID."}
+];
+
+var selected = new Map(); /* key -> {key,name,sub,source,model,provider} */
+var judgeKey = null;
+var renderLimit = 60;
+var fighting = false;
+var aborter = null;
+var lastAnswer = "", lastQuestion = "";
+
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+/* Free = ":free" variant, or genuinely zero-priced (e.g. the Free Models
+   Router) with no per-request fee hiding behind zero token prices. */
+function isFree(m){
+  if(m[0].slice(-5) === ":free") return true;
+  return !(parseFloat(m[2]||"0")>0) && !(parseFloat(m[3]||"0")>0) && !(parseFloat(m[4]||"0")>0)
+    && parseFloat(m[2]||"0")===0 && parseFloat(m[3]||"0")===0;
+}
+/* Routers report -1 pricing: the price depends on which model they pick. */
+function isRouter(m){ return parseFloat(m[2]||"0")<0 || parseFloat(m[3]||"0")<0; }
+function fmtPerM(per){
+  if(per>=10) return per.toFixed(0);
+  if(per>=1) return per.toFixed(1);
+  if(per>=0.1) return per.toFixed(2);
+  return per.toFixed(3).replace(/0+$/,"").replace(/\.$/,"");
+}
+function priceLabel(m){
+  if(isFree(m)) return "FREE";
+  if(isRouter(m)) return "ROUTER · price varies";
+  var req = parseFloat(m[4]||"0");
+  var out = parseFloat(m[3]||"0")*1e6, inp = parseFloat(m[2]||"0")*1e6;
+  if(out>0) return "PREMIUM $"+fmtPerM(out)+"/1M out";
+  if(inp>0) return "PREMIUM $"+fmtPerM(inp)+"/1M in";
+  if(req>0) return "PREMIUM $"+req+"/request";
+  return "PREMIUM";
+}
+function makerOf(id){ return id.replace(/^~/,"").split("/")[0]; }
+
+/* ---------- catalog ---------- */
+function sortedModels(){
+  return MODELS.slice().sort(function(a,b){
+    var fa=isFree(a)?0:1, fb=isFree(b)?0:1;
+    if(fa!==fb) return fa-fb;
+    return a[1].localeCompare(b[1]);
+  });
+}
+function filteredModels(){
+  var q = $("search").value.trim().toLowerCase();
+  var maker = $("makerSel").value;
+  var freeOnly = $("freeOnly").getAttribute("aria-pressed")==="true";
+  return sortedModels().filter(function(m){
+    if(freeOnly && !isFree(m)) return false;
+    if(maker && makerOf(m[0])!==maker) return false;
+    if(q && (m[1]+" "+m[0]).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+}
+function renderModels(){
+  var list = filteredModels();
+  var freeCount = MODELS.filter(isFree).length;
+  $("catMeta").textContent = list.length+" of "+MODELS.length+" models · "+freeCount+" free · "+catalogNote;
+  $("chipModels").textContent = MODELS.length+" AI MODELS";
+  var html = "";
+  list.slice(0,renderLimit).forEach(function(m){
+    var on = selected.has("or:"+m[0]);
+    html += '<button type="button" class="model" data-model="'+esc(m[0])+'" aria-pressed="'+on+'">'
+      + '<span class="box">'+(on?"✓":"")+'</span>'
+      + '<span class="info"><span class="name">'+esc(m[1])+'</span><br><span class="id">'+esc(m[0])+'</span></span>'
+      + '<span class="badge'+(isFree(m)?" free":" premium")+'">'+priceLabel(m)+'</span></button>';
+  });
+  $("modelList").innerHTML = html || '<p class="empty-sel">No models match — try a shorter search, or tap the FREE-only toggle above to include PREMIUM models.</p>';
+  var freeOnlyOn = $("freeOnly").getAttribute("aria-pressed")==="true";
+  $("freeOnly").textContent = freeOnlyOn ? "✓ FREE only — tap to show PREMIUM too" : "Showing ALL models incl. PREMIUM — tap for FREE only";
+  var anyPremium = Array.from(selected.values()).some(function(f){return !f.free;});
+  $("premiumWarn").style.display = (!freeOnlyOn || anyPremium) ? "block" : "none";
+  var remaining = list.length-renderLimit;
+  $("showMore").style.display = remaining>0 ? "" : "none";
+  $("showMore").textContent = remaining>0 ? "Show more models ("+remaining+" left)" : "Show more models";
+  Array.prototype.forEach.call($("modelList").querySelectorAll(".model"),function(btn){
+    btn.addEventListener("click",function(){ toggleModel(btn.getAttribute("data-model")); });
+  });
+}
+function renderMakers(){
+  var makers = {};
+  MODELS.forEach(function(m){ makers[makerOf(m[0])]=true; });
+  var cur = $("makerSel").value;
+  $("makerSel").innerHTML = '<option value="">All makers ('+Object.keys(makers).length+')</option>'
+    + Object.keys(makers).sort().map(function(mk){return '<option value="'+esc(mk)+'">'+esc(mk)+'</option>';}).join("");
+  $("makerSel").value = cur;
+}
+function toggleModel(id){
+  var key = "or:"+id;
+  if(selected.has(key)){ selected.delete(key); }
+  else{
+    if(selected.size>=32){ showError("32 fighters is the arena limit — remove one first."); return; }
+    var m = MODELS.filter(function(x){return x[0]===id;})[0];
+    selected.set(key,{key:key,name:m?m[1]:id,sub:id,source:"or",model:id,free:m?isFree(m):id.slice(-5)===":free"});
+  }
+  syncSelection();
+}
+
+/* ---------- direct providers ---------- */
+function renderProviders(){
+  $("providerList").innerHTML = PROVIDERS.map(function(p){
+    var inRing = selected.has("direct:"+p.id);
+    return '<div class="provider" data-pid="'+p.id+'">'
+      + '<div class="p-head"><h3>'+esc(p.name)+'</h3>'
+      + '<button type="button" class="addbtn'+(inRing?" in":"")+'" data-add="'+p.id+'">'+(inRing?"✓ In the ring":"Add fighter")+'</button></div>'
+      + '<div class="fields">'
+      + (p.type==="custom" ? '<input class="wide" data-f="base" placeholder="Base URL — e.g. https://api.example.com/v1" autocomplete="off" spellcheck="false">' : "")
+      + (p.noKey ? "" : '<input type="password" data-f="key" placeholder="Your API key" autocomplete="off" spellcheck="false">')
+      + '<input data-f="model" placeholder="Exact model ID" autocomplete="off" spellcheck="false">'
+      + '</div><p>'+esc(p.note)+'</p></div>';
+  }).join("");
+  Array.prototype.forEach.call($("providerList").querySelectorAll("[data-add]"),function(btn){
+    btn.addEventListener("click",function(){ toggleDirect(btn.getAttribute("data-add")); });
+  });
+}
+function providerField(pid,field){
+  var el = document.querySelector('.provider[data-pid="'+pid+'"] [data-f="'+field+'"]');
+  return el ? el.value.trim() : "";
+}
+function toggleDirect(pid){
+  var key = "direct:"+pid;
+  if(selected.has(key)){ selected.delete(key); syncSelection(); return; }
+  var p = PROVIDERS.filter(function(x){return x.id===pid;})[0];
+  var model = providerField(pid,"model");
+  if(!model){ showError("Type the exact model ID for "+p.name+" first (it's on their models page)."); return; }
+  if(!p.noKey && !providerField(pid,"key")){ showError("Paste your "+p.name+" API key first."); return; }
+  if(p.type==="custom" && !providerField(pid,"base")){ showError("Paste the provider's base URL first."); return; }
+  if(selected.size>=32){ showError("32 fighters is the arena limit — remove one first."); return; }
+  selected.set(key,{key:key,name:p.name.split(" — ")[1]||p.name,sub:model,source:"direct",model:model,provider:p,free:!!p.noKey});
+  hideError(); syncSelection();
+}
+
+/* ---------- selection / fight bar ---------- */
+function callCount(n){
+  if(n<2) return 0;
+  if(n<=6) return n*2+1;                 /* answers + attacks + judge */
+  var heats = Math.ceil(n/4);
+  return n + heats + 1;                  /* answers + heat judges + final judge */
+}
+function syncSelection(){
+  var fighters = Array.from(selected.values());
+  if(!judgeKey || !selected.has(judgeKey)) judgeKey = fighters.length ? fighters[0].key : null;
+  var wrap = $("selectedWrap");
+  if(!fighters.length){
+    wrap.innerHTML = '<span class="empty-sel">No fighters yet — tick at least 2 models above.</span>';
+  }else{
+    wrap.innerHTML = fighters.map(function(f,i){
+      return (i?'<span class="vs-sep">VS</span>':"")
+        + '<span class="fighter-chip'+(f.source==="direct"?" direct":"")+'">'+esc(f.name)
+        + '<button type="button" data-remove="'+esc(f.key)+'" aria-label="Remove '+esc(f.name)+'">×</button></span>';
+    }).join("");
+    Array.prototype.forEach.call(wrap.querySelectorAll("[data-remove]"),function(b){
+      b.addEventListener("click",function(){ selected.delete(b.getAttribute("data-remove")); syncSelection(); });
+    });
+  }
+  $("judgeSel").innerHTML = fighters.map(function(f){
+    return '<option value="'+esc(f.key)+'"'+(f.key===judgeKey?" selected":"")+'>'+esc(f.name)+'</option>';
+  }).join("") || '<option value="">Pick fighters first</option>';
+  $("selCount").textContent = fighters.length ? fighters.length+" fighter"+(fighters.length>1?"s":"")+" · "+callCount(fighters.length)+" API calls per fight" : "";
+  $("fightBig").textContent = fighters.length>=2 ? fighters.length+" fighters ready" : "Pick at least 2 fighters";
+  var allFree = fighters.length && fighters.every(function(f){return f.free;});
+  $("fightSmall").innerHTML = fighters.length>=2
+    ? callCount(fighters.length)+" calls · " + (allFree ? '<span class="free">₹0 · all FREE</span>' : "paid models bill your key")
+    : "free models are pre-ticked for you";
+  $("fightBtn").disabled = fighting || fighters.length<2;
+  renderModels();
+  /* keep direct add-buttons in sync without wiping typed keys */
+  Array.prototype.forEach.call($("providerList").querySelectorAll("[data-add]"),function(btn){
+    var inRing = selected.has("direct:"+btn.getAttribute("data-add"));
+    btn.textContent = inRing ? "✓ In the ring" : "Add fighter";
+    btn.classList.toggle("in",inRing);
+  });
+}
+$("judgeSel").addEventListener("change",function(){ judgeKey = this.value; });
+
+/* ---------- tabs & controls ---------- */
+function setTab(catalog){
+  $("tabCatalog").setAttribute("aria-selected",catalog);
+  $("tabDirect").setAttribute("aria-selected",!catalog);
+  $("panelCatalog").hidden = !catalog;
+  $("panelDirect").hidden = catalog;
+}
+$("tabCatalog").addEventListener("click",function(){setTab(true);});
+$("tabDirect").addEventListener("click",function(){setTab(false);});
+$("search").addEventListener("input",function(){ renderLimit=60; renderModels(); });
+$("makerSel").addEventListener("change",function(){ renderLimit=60; renderModels(); });
+$("freeOnly").addEventListener("click",function(){
+  this.setAttribute("aria-pressed", this.getAttribute("aria-pressed")!=="true");
+  renderLimit=60; renderModels();
+});
+$("showMore").addEventListener("click",function(){ renderLimit+=120; renderModels(); });
+$("showKey").addEventListener("click",function(){
+  var inp=$("orKey"); var show = inp.type==="password";
+  inp.type = show?"text":"password"; this.textContent = show?"Hide":"Show";
+});
+Array.prototype.forEach.call($("examples").querySelectorAll("button"),function(b){
+  b.addEventListener("click",function(){ $("question").value=b.textContent; $("question").focus(); });
+});
+
+/* ---------- errors ---------- */
+function showError(msg,network){
+  var e=$("errBox"); e.textContent=msg; e.style.display="block";
+  $("netHelp").style.display = network ? "block" : "none";
+  e.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function hideError(){ $("errBox").style.display="none"; $("netHelp").style.display="none"; }
+
+/* ---------- calling the AIs (browser -> provider, user's own key) ---------- */
+function fighterKey(f){
+  if(f.source==="or") return $("orKey").value.trim();
+  return providerField(f.provider.id,"key");
+}
+/* At most 2 provider calls at once: firing 7+ parallel requests makes
+   in-app browsers and free-model gateways drop connections, which shows
+   up as a bare "Failed to fetch" for every fighter. */
+var inFlight = 0, waitQueue = [];
+function limited(fn){
+  return new Promise(function(resolve,reject){
+    function run(){
+      inFlight++;
+      fn().then(function(v){ inFlight--; pump(); resolve(v); },
+                function(e){ inFlight--; pump(); reject(e); });
+    }
+    function pump(){ if(waitQueue.length && inFlight<2) waitQueue.shift()(); }
+    if(inFlight<2) run(); else waitQueue.push(run);
+  });
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }
+/* fetch with retries: network drops and 429/502/503 (free models rate-limit
+   hard) are retried with backoff, dropping optional headers on retry.
+   A final network failure is reported in plain words, not "Failed to fetch". */
+function fetchRetry(url, options, label){
+  var attempt = 0;
+  function go(){
+    attempt++;
+    var opts = {method:options.method||"POST", mode:"cors", credentials:"omit",
+      referrerPolicy:"no-referrer", signal:options.signal,
+      headers:Object.assign({},options.headers), body:options.body};
+    if(attempt>1) delete opts.headers["X-Title"];
+    return fetch(url,opts).then(function(res){
+      if((res.status===429||res.status===502||res.status===503) && attempt<3){
+        var wait = parseInt(res.headers.get("retry-after")||"",10);
+        return sleep(isNaN(wait)?2000*attempt:Math.min(wait,8)*1000).then(go);
+      }
+      return res;
+    }).catch(function(e){
+      if(e.name==="AbortError") throw e;
+      if(attempt<3) return sleep(1200*attempt).then(go);
+      var err = new Error("couldn't reach "+label+" from this browser — the connection was blocked or dropped (in-app browser, ad-blocker, VPN or network). Your key may still be fine; use the download fix below, or try again.");
+      err.network = true;
+      throw err;
+    });
+  }
+  return go();
+}
+function checkOpenRouterKey(){
+  var key = $("orKey").value.trim();
+  return fetchRetry("https://openrouter.ai/api/v1/auth/key",
+    {method:"GET",headers:{"Authorization":"Bearer "+key}},"OpenRouter")
+  .then(function(res){
+    if(res.status===401||res.status===403)
+      throw new Error("OpenRouter rejected this key (HTTP "+res.status+"). Copy the full key again from openrouter.ai/keys — it starts with sk-or- and has no spaces.");
+    return res.ok;
+  });
+}
+function callModel(f, system, user, maxTokens){
+  var key = fighterKey(f);
+  var signal = aborter ? aborter.signal : undefined;
+  function fail(res){
+    return res.text().then(function(t){
+      var msg = t.slice(0,220);
+      try{ var j=JSON.parse(t); msg=(j.error&&(j.error.message||j.error))||msg; }catch(e){}
+      if(res.status===429) msg += " (rate limit — free models allow only a few calls per minute; wait a minute or pick fewer fighters)";
+      throw new Error("HTTP "+res.status+" — "+msg);
+    });
+  }
+  var url, headers, body, parse, label;
+  if(f.source==="direct" && f.provider.type==="anthropic"){
+    url=f.provider.url; label="Anthropic";
+    headers={"content-type":"application/json","x-api-key":key,
+      "anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"};
+    body=JSON.stringify({model:f.model,max_tokens:maxTokens,system:system,messages:[{role:"user",content:user}]});
+    parse=function(j){ return (j.content||[]).map(function(c){return c.text||"";}).join("").trim(); };
+  }else if(f.source==="direct" && f.provider.type==="gemini"){
+    url=f.provider.url+encodeURIComponent(f.model)+":generateContent"; label="Google Gemini";
+    headers={"content-type":"application/json","x-goog-api-key":key};
+    body=JSON.stringify({systemInstruction:{parts:[{text:system}]},
+      contents:[{role:"user",parts:[{text:user}]}],
+      generationConfig:{maxOutputTokens:maxTokens}});
+    parse=function(j){
+      var c=(j.candidates||[])[0];
+      return c&&c.content ? c.content.parts.map(function(p){return p.text||"";}).join("").trim() : "";
+    };
+  }else{
+    headers={"content-type":"application/json"};
+    if(f.source==="or"){
+      url="https://openrouter.ai/api/v1/chat/completions"; label="OpenRouter";
+      headers["Authorization"]="Bearer "+key;
+      headers["X-Title"]="AI Battle Arena";
+    }else if(f.provider.type==="custom"){
+      var base=providerField(f.provider.id,"base").replace(/\/+$/,"");
+      url = /chat\/completions$/.test(base) ? base : base+"/chat/completions";
+      label="your provider";
+      if(key) headers["Authorization"]="Bearer "+key;
+    }else{
+      url=f.provider.url; label=f.provider.name;
+      if(key) headers["Authorization"]="Bearer "+key;
+    }
+    body=JSON.stringify({model:f.model,max_tokens:maxTokens,messages:[
+      {role:"system",content:system},{role:"user",content:user}]});
+    parse=function(j){
+      var c=(j.choices||[])[0];
+      var text=c&&c.message?c.message.content:"";
+      if(Array.isArray(text)) text=text.map(function(p){return p.text||"";}).join("");
+      return String(text||"").trim();
+    };
+  }
+  return limited(function(){
+    return fetchRetry(url,{method:"POST",signal:signal,headers:headers,body:body},label)
+      .then(function(r){ if(!r.ok) return fail(r); return r.json(); })
+      .then(parse);
+  });
+}
+
+/* ---------- the fight ---------- */
+var SYS_ANSWER="You are competing against other AIs to give the single best answer. Be accurate, complete and clear. Use markdown headings, lists or code blocks only when they genuinely help. Answer directly — no preamble about yourself.";
+var SYS_ATTACK="You are in an AI battle. Rival answers to the same question are shown anonymously. Find their errors, gaps and weak points, steal anything they got right that you missed, then write your own improved final answer. Output ONLY the improved final answer — never mention the rivals, the battle, or this process.";
+var SYS_JUDGE="You are the judge of an AI battle. Several final answers to the same question are shown anonymously. Compare them for accuracy, completeness and clarity, resolve disagreements in favour of what is correct, and write ONE best answer that keeps every correct insight and drops every error. Output ONLY that best answer in clean markdown — never mention the battle, the other answers, or that you are a judge.";
+
+function setStatus(f,state,label){
+  var row=document.querySelector('[data-status="'+CSS.escape(f.key)+'"]');
+  if(!row) return;
+  row.querySelector(".dot").className="dot "+state;
+  row.querySelector(".st").textContent=label;
+}
+function answersBlock(list){
+  return list.map(function(a,i){ return "--- ANSWER "+(i+1)+" ---\n"+a.text.slice(0,6000); }).join("\n\n");
+}
+function judgeSynthesize(judge, fighters, question, answers, failures){
+  /* try the chosen judge first, then any surviving fighter */
+  var order=[judge].concat(fighters.filter(function(f){return f.key!==judge.key;}));
+  var user="QUESTION:\n"+question+"\n\n"+answersBlock(answers)+"\n\nNow write the one best answer.";
+  var attempt=function(i){
+    if(i>=order.length) throw new Error("Every judge attempt failed.");
+    setStatus(order[i],"fighting","JUDGING");
+    return callModel(order[i],SYS_JUDGE,user,1400).then(function(text){
+      if(!text) throw new Error("empty");
+      setStatus(order[i],"done","JUDGE ✓");
+      return {text:text,judge:order[i]};
+    }).catch(function(e){
+      if(e.name==="AbortError") throw e;
+      failures.push(order[i].name+" (judge): "+e.message);
+      setStatus(order[i],"failed","JUDGE FAILED");
+      return attempt(i+1);
+    });
+  };
+  return attempt(0);
+}
+
+function startFight(){
+  var question=$("question").value.trim();
+  var fighters=Array.from(selected.values());
+  hideError();
+  if(!question){ showError("Type your question first (step 1)."); $("question").focus(); return; }
+  if(fighters.length<2){ showError("Pick at least 2 fighters (step 2)."); return; }
+  var needsOr=fighters.some(function(f){return f.source==="or";});
+  if(needsOr && !$("orKey").value.trim()){
+    showError("Paste your free OpenRouter key first — tap “Get a free key”, create one (₹0, no card), and paste it in step 2.");
+    setTab(true); $("orKey").focus(); return;
+  }
+  var missing=fighters.filter(function(f){return f.source==="direct"&&!f.provider.noKey&&!fighterKey(f);});
+  if(missing.length){ showError("Missing API key for: "+missing.map(function(f){return f.name;}).join(", ")+". Paste it in the “My own keys” tab."); setTab(false); return; }
+
+  fighting=true; aborter=new AbortController();
+  lastQuestion=question;
+  $("fightBtn").disabled=true; $("fightBtn").textContent="FIGHTING…";
+  $("cancelBtn").style.display="";
+  $("resultPanel").style.display="none";
+  $("statusPanel").style.display="block";
+  $("statusRows").innerHTML=fighters.map(function(f){
+    return '<div class="status-row" data-status="'+esc(f.key)+'"><span class="dot"></span>'+esc(f.name)+'<span class="st">WAITING</span></div>';
+  }).join("");
+  $("statusPanel").scrollIntoView({behavior:"smooth",block:"start"});
+
+  var judge=selected.get(judgeKey)||fighters[0];
+  var failures=[], calls=0;
+  /* count every API call, judge included */
+  var origCall=callModel;
+  callModel=function(f,sys,user,max){ calls++; return origCall(f,sys,user,max); };
+
+  function round1(group){
+    return Promise.all(group.map(function(f){
+      setStatus(f,"fighting","ANSWERING");
+      return callModel(f,SYS_ANSWER,question,1000).then(function(text){
+        if(!text) throw new Error("empty answer");
+        setStatus(f,"done","ANSWERED ✓");
+        return {fighter:f,text:text};
+      }).catch(function(e){
+        if(e.name==="AbortError") throw e;
+        failures.push(f.name+": "+e.message);
+        setStatus(f,"failed","FAILED");
+        return null;
+      });
+    })).then(function(r){ return r.filter(Boolean); });
+  }
+
+  var flow;
+  if(fighters.length<=6){
+    $("roundLabel").textContent="ROUND 1 — ALL FIGHTERS ANSWER";
+    flow=round1(fighters).then(function(answers){
+      if(answers.length<2) throw new Error("Only "+answers.length+" fighter answered. Check your key / credits and try again. "+failures.join(" · "));
+      $("roundLabel").textContent="ROUND 2 — FIGHTERS ATTACK EACH OTHER'S ANSWERS";
+      return Promise.all(answers.map(function(a){
+        var rivals=answers.filter(function(x){return x.fighter.key!==a.fighter.key;});
+        setStatus(a.fighter,"fighting","ATTACKING");
+        var user="QUESTION:\n"+question+"\n\nYOUR ANSWER:\n"+a.text.slice(0,6000)+"\n\nRIVAL ANSWERS:\n"+answersBlock(rivals)+"\n\nWrite your improved final answer.";
+        return callModel(a.fighter,SYS_ATTACK,user,1100).then(function(text){
+          setStatus(a.fighter,"done","SURVIVED ✓");
+          return {fighter:a.fighter,text:text||a.text};
+        }).catch(function(e){
+          if(e.name==="AbortError") throw e;
+          setStatus(a.fighter,"done","KEPT ROUND 1");
+          return a;
+        });
+      }));
+    }).then(function(finals){
+      $("roundLabel").textContent="FINAL — THE JUDGE DECIDES";
+      return judgeSynthesize(judge,fighters,question,finals,failures);
+    });
+  }else{
+    /* tournament heats of 4 */
+    var heats=[], per=Math.ceil(fighters.length/Math.ceil(fighters.length/4));
+    for(var i=0;i<fighters.length;i+=per) heats.push(fighters.slice(i,i+per));
+    $("roundLabel").textContent="TOURNAMENT — "+heats.length+" HEATS, WINNERS TO THE FINAL";
+    flow=Promise.all(heats.map(function(group,hi){
+      return round1(group).then(function(answers){
+        if(!answers.length) return null;
+        if(answers.length===1) return answers[0];
+        return judgeSynthesize(judge,group,question,answers,failures)
+          .then(function(r){ return {fighter:judge,text:r.text,heat:hi+1}; })
+          .catch(function(e){
+            if(e.name==="AbortError") throw e;
+            return answers.sort(function(a,b){return b.text.length-a.text.length;})[0];
+          });
+      });
+    })).then(function(winners){
+      winners=winners.filter(Boolean);
+      if(winners.length<2) throw new Error("Too many fighters failed. "+failures.join(" · "));
+      $("roundLabel").textContent="FINAL — HEAT WINNERS FACE THE JUDGE";
+      return judgeSynthesize(judge,fighters,question,winners,failures);
+    });
+  }
+
+  flow.then(function(result){
+    lastAnswer=result.text;
+    $("roundLabel").textContent="FIGHT OVER — ONE ANSWER LEFT STANDING";
+    $("resultBody").innerHTML=renderMarkdown(result.text);
+    $("resultMeta").textContent=fighters.length+" fighters · "+calls+" API calls · judged by "+result.judge.name
+      +(failures.length? " · couldn't finish: "+failures.join(" · ") : " · every fighter finished");
+    $("resultPanel").style.display="block";
+    $("resultPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  }).catch(function(e){
+    if(e.name==="AbortError"){ $("roundLabel").textContent="FIGHT STOPPED"; }
+    else{ $("roundLabel").textContent="FIGHT COULDN'T FINISH";
+      showError(e.message||String(e), e.network || failures.some(function(x){return x.indexOf("couldn't reach")!==-1;})); }
+  }).then(function(){
+    callModel=origCall;
+    fighting=false; aborter=null;
+    $("fightBtn").textContent="FIGHT ⚔";
+    $("cancelBtn").style.display="none";
+    syncSelection();
+  });
+}
+$("fightBtn").addEventListener("click",function(){
+  var fighters=Array.from(selected.values());
+  var needsOr=fighters.some(function(f){return f.source==="or";});
+  /* One clear check first, instead of every fighter failing the same way:
+     validates the key and that this browser can reach OpenRouter at all. */
+  if(needsOr && $("orKey").value.trim() && $("question").value.trim() && fighters.length>=2){
+    var btn=$("fightBtn"); btn.disabled=true; btn.textContent="CHECKING…"; hideError();
+    checkOpenRouterKey().then(function(){
+      btn.disabled=false; btn.textContent="FIGHT ⚔"; startFight();
+    }).catch(function(e){
+      btn.disabled=false; btn.textContent="FIGHT ⚔";
+      showError(e.message||String(e), !!e.network);
+    });
+    return;
+  }
+  startFight();
+});
+$("cancelBtn").addEventListener("click",function(){ if(aborter) aborter.abort(); });
+
+/* ---------- key test + standalone download (escape hatch) ---------- */
+$("testKey").addEventListener("click",function(){
+  var st=$("keyStatus");
+  if(!$("orKey").value.trim()){ st.innerHTML="Paste your OpenRouter key first, then tap Test."; $("orKey").focus(); return; }
+  st.textContent="Testing…"; hideError();
+  checkOpenRouterKey().then(function(){
+    st.innerHTML="<b>✓ Key works and this browser can reach OpenRouter.</b> Pick fighters and tap FIGHT.";
+  }).catch(function(e){
+    st.textContent="";
+    showError(e.message||String(e), !!e.network);
+  });
+});
+$("downloadArena").addEventListener("click",function(){
+  var clone=document.documentElement.cloneNode(true);
+  ["statusPanel","resultPanel","errBox","netHelp"].forEach(function(id){
+    var el=clone.querySelector("#"+id); if(el) el.style.display="none";
+  });
+  var rows=clone.querySelector("#statusRows"); if(rows) rows.innerHTML="";
+  var fb=clone.querySelector("#fightBtn"); if(fb){ fb.textContent="FIGHT ⚔"; fb.removeAttribute("disabled"); }
+  var cb=clone.querySelector("#cancelBtn"); if(cb) cb.style.display="none";
+  var ks=clone.querySelector("#keyStatus"); if(ks) ks.textContent="";
+  var blob=new Blob(["<!doctype html>\n"+clone.outerHTML],{type:"text/html"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="ai-battle-arena.html"; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+
+/* ---------- markdown (small, safe) ---------- */
+function inlineMd(s){
+  return esc(s)
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g,"$1<em>$2</em>");
+}
+function renderMarkdown(md){
+  var lines=String(md).split(/\r?\n/), html="", inCode=false, code=[], list=null;
+  function closeList(){ if(list){ html+="</"+list+">"; list=null; } }
+  lines.forEach(function(line){
+    if(/^```/.test(line)){
+      if(inCode){ html+="<pre><code>"+esc(code.join("\n"))+"</code></pre>"; code=[]; inCode=false; }
+      else{ closeList(); inCode=true; }
+      return;
+    }
+    if(inCode){ code.push(line); return; }
+    var h=line.match(/^(#{1,4})\s+(.*)/);
+    if(h){ closeList(); var lvl=Math.min(h[1].length+1,4); html+="<h"+lvl+">"+inlineMd(h[2])+"</h"+lvl+">"; return; }
+    var ul=line.match(/^\s*[-*•]\s+(.*)/), ol=line.match(/^\s*\d+[.)]\s+(.*)/);
+    if(ul){ if(list!=="ul"){closeList();html+="<ul>";list="ul";} html+="<li>"+inlineMd(ul[1])+"</li>"; return; }
+    if(ol){ if(list!=="ol"){closeList();html+="<ol>";list="ol";} html+="<li>"+inlineMd(ol[1])+"</li>"; return; }
+    closeList();
+    if(line.trim()) html+="<p>"+inlineMd(line)+"</p>";
+  });
+  if(inCode) html+="<pre><code>"+esc(code.join("\n"))+"</code></pre>";
+  closeList();
+  return html;
+}
+
+/* ---------- result actions ---------- */
+$("copyBtn").addEventListener("click",function(){
+  var btn=this;
+  function done(){ btn.textContent="Copied ✓"; setTimeout(function(){btn.textContent="Copy answer";},1600); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(lastAnswer).then(done).catch(done); }
+  else done();
+});
+$("downloadBtn").addEventListener("click",function(){
+  var blob=new Blob(["# "+lastQuestion+"\n\n"+lastAnswer+"\n"],{type:"text/markdown"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download="best-answer.md"; a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+});
+$("againBtn").addEventListener("click",function(){
+  $("question").value=""; $("question").focus();
+  window.scrollTo({top:0,behavior:"smooth"});
+});
+
+/* ---------- init ---------- */
+renderProviders();
+renderMakers();
+/* pre-tick 4 strong FREE fighters so the first fight costs ₹0 */
+["nvidia/nemotron-3-ultra-550b-a55b:free","z-ai/glm-5.3:free","google/gemma-4-31b-it:free","prime-intellect/intellect-4:free"]
+.forEach(function(id){
+  var m=MODELS.filter(function(x){return x[0]===id;})[0];
+  if(m) selected.set("or:"+id,{key:"or:"+id,name:m[1],sub:id,source:"or",model:id,free:true});
+});
+syncSelection();
+
+/* refresh the catalog live so brand-new models appear automatically */
+fetch("https://openrouter.ai/api/v1/models").then(function(r){
+  if(!r.ok) throw new Error("catalog");
+  return r.json();
+}).then(function(j){
+  if(j&&j.data&&j.data.length>50){
+    /* chat fighters only: drop image/audio/video generators (routers stay —
+       their extra output modalities are pass-through from the picked model) */
+    var chat=j.data.filter(function(m){
+      var out=m.architecture&&m.architecture.output_modalities;
+      var router=m.pricing&&(parseFloat(m.pricing.prompt||"0")<0||parseFloat(m.pricing.completion||"0")<0);
+      return router || !out || (out.length===1 && out[0]==="text");
+    });
+    if(chat.length>50) MODELS=chat.map(function(m){
+      return [m.id,m.name,(m.pricing&&m.pricing.prompt)||"0",(m.pricing&&m.pricing.completion)||"0",(m.pricing&&m.pricing.request)||"0"];
+    });
+    catalogNote="catalog updated just now";
+    renderMakers(); syncSelection();
+  }
+}).catch(function(){ /* baked snapshot stays */ });
+</script>
+</body>
+</html>
